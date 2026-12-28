@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARMY EVAL STUDIO | NCOER & OER Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        army: {
+                            gold: '#D4AF37',
+                            goldHover: '#E5C158',
+                            olive: '#4B5320',
+                            oliveLight: '#6B743A',
+                            slate: '#0F172A',
+                            surface: '#1E293B',
+                            card: '#161F30',
+                            border: '#334155',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B1120;
+            color: #E2E8F0;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .tactical-grid {
+            background-image: radial-gradient(rgba(212, 175, 55, 0.06) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .toast-enter {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        /* Clean Print / PDF Review Sheet Layout */
+        #printReviewSheet {
+            display: none;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                background-image: none !important;
+                font-family: Arial, Helvetica, sans-serif !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            header, main, #cheatSheetModal, #draftsModal, #confirmModal, #renameModal, #settingsModal, #noPiiBanner, #toastContainer {
+                display: none !important;
+            }
+            #printReviewSheet {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0.2in !important;
+                color: #000000 !important;
+            }
+            .print-section {
+                page-break-inside: avoid;
+                margin-bottom: 10px;
+                border: 1px solid #000000;
+            }
+            .print-section-header {
+                background-color: #e5e7eb !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                font-size: 9pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                padding: 4px 8px;
+                border-bottom: 1px solid #000000;
+                display: flex;
+                justify-content: space-between;
+            }
+            .print-section-body {
+                padding: 6px 8px;
+                font-size: 9.5pt;
+                line-height: 1.35;
+                white-space: pre-wrap;
+                font-family: 'Courier New', Courier, monospace;
+            }
+            .print-meta-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                border: 1px solid #000000;
+                margin-bottom: 12px;
+            }
+            .print-meta-cell {
+                padding: 4px 8px;
+                border-right: 1px solid #000000;
+                border-bottom: 1px solid #000000;
+                font-size: 8.5pt;
+            }
+            .print-meta-cell:nth-child(3n) {
+                border-right: none;
+            }
+            .print-meta-label {
+                font-size: 7pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                color: #374151;
+            }
+        }
+    </style>
+</head>
+<body class="tactical-grid min-h-screen flex flex-col font-sans antialiased selection:bg-army-gold selection:text-black">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/80 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-army-gold to-yellow-700 flex items-center justify-center shadow-md shadow-army-gold/20 border border-yellow-300/30 shrink-0">
+                    <i class="fa-solid fa-star text-slate-950 text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2 leading-none">
+                        ARMY EVAL <span class="text-army-gold">STUDIO</span>
+                    </h1>
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                        <p class="text-[10px] sm:text-[11px] font-mono text-slate-400 tracking-wider uppercase">
+                            AR 623-3 / DA Pam 623-3
+                        </p>
+                        <span id="autoSaveStatus" class="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400 bg-emerald-950/50 border border-emerald-700/50 px-2 py-0.5 rounded">
+                            <i class="fa-solid fa-floppy-disk"></i> Saved
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Utility Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnToggleEesMode" type="button" class="px-3 py-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800/80 border border-emerald-500/60 text-xs font-bold text-emerald-100 transition flex items-center gap-1.5 shadow">
+                    <i id="eesModeIcon" class="fa-solid fa-clipboard-check text-emerald-400"></i>
+                    <span id="eesModeLabel">EES Paste Mode</span>
+                </button>
+                <button id="btnDraftsManager" type="button" class="px-3 py-2 rounded-lg bg-army-olive/50 hover:bg-army-olive border border-army-gold/50 text-xs font-bold text-yellow-100 transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-folder-open text-army-gold"></i>
+                    <span>Drafts</span>
+                    <span id="draftsCountBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-army-gold text-slate-950 text-[10px] font-extrabold">1</span>
+                </button>
+                <button id="btnToggleBulletBankHeader" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-check text-army-gold"></i>
+                    <span class="hidden md:inline">Bullet Bank</span>
+                </button>
+                <button id="btnCheatSheet" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-open text-army-gold"></i>
+                    <span class="hidden lg:inline">Cheat Sheet</span>
+                </button>
+                <button id="btnPrintPdf" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-print text-army-gold"></i>
+                    <span class="hidden sm:inline">Print / PDF</span>
+                </button>
+                <button id="btnClearAll" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-red-950/60 border border-slate-600 hover:border-red-500/60 text-xs font-semibold text-slate-200 hover:text-red-300 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="hidden lg:inline">Clear</span>
+                </button>
+                <button id="btnCopyFull" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-copy text-army-gold"></i>
+                    <span class="hidden md:inline">Copy All</span>
+                </button>
+                <button id="btnExportTxt" type="button" class="px-3 py-2 rounded-lg bg-army-olive hover:bg-army-oliveLight border border-army-gold/40 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">.TXT</span>
+                </button>
+                <button id="btnSettings" type="button" title="API & Settings" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-gear text-army-gold"></i>
+                    <span class="hidden xl:inline">Settings</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Subtle No-PII / Unclassified Warning Banner -->
+    <div id="noPiiBanner" class="bg-amber-950/50 border-b border-amber-500/30 text-amber-100/95">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-[11px] leading-snug">
+            <div class="flex items-start sm:items-center gap-2">
+                <i class="fa-solid fa-shield-exclamation text-amber-400 shrink-0 mt-0.5 sm:mt-0"></i>
+                <p>
+                    <strong class="font-bold text-amber-300 tracking-wide">UNCLASSIFIED / NO-PII REMINDER:</strong>
+                    Do not enter SSNs, DoD IDs, home addresses, or sensitive medical/administrative data. Drafts save locally in this browser—use <strong class="font-semibold text-white">Clear All</strong> on shared computers.
+                </p>
+            </div>
+            <button id="btnDismissNoPii" type="button" title="Dismiss Reminder" class="text-amber-300/80 hover:text-white px-1.5 py-0.5 rounded hover:bg-amber-900/50 transition shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main id="editorWorkspace" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Profile & Draft Engine -->
+        <div class="lg:col-span-4 space-y-6">
+
+            <!-- Soldier & Position Profile Card -->
+            <section class="bg-army-card border border-slate-700/80 rounded-xl shadow-xl overflow-hidden">
+                <div class="px-5 py-3.5 bg-slate-800/70 border-b border-slate-700 flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-army-gold flex items-center gap-2">
+                        <i class="fa-solid fa-id-badge"></i> Soldier & Position Profile
+                    </h2>
+                    <span id="formBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-army-olive/40 border border-army-gold/40 text-yellow-200 font-semibold">
+                        DA 2166-9-2
+                    </span>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <!-- Active Draft Banner -->
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/90 border border-slate-700/80 text-xs">
+                        <div class="truncate pr-2">
+                            <span class="text-[10px] font-mono uppercase text-slate-400 block">Active Draft</span>
+                            <span id="activeDraftTitleLabel" class="font-bold text-white truncate">Untitled Draft</span>
+                        </div>
+                        <button id="btnQuickRenameDraft" type="button" title="Rename Active Draft" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-semibold text-army-gold shrink-0 transition">
+                            <i class="fa-solid fa-pen"></i> Rename
+                        </button>
+                    </div>
+
+                    <!-- Report Type Toggle -->
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Evaluation Type</label>
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-lg border border-slate-700">
+                            <button id="btnNCOER" type="button" class="py-2 rounded-md text-xs font-bold transition bg-army-gold text-slate-950 shadow">
+                                NCOER (2166-9)
+                            </button>
+                            <button id="btnOER" type="button" class="py-2 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
+                                OER (67-10)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Rank & MOS/Branch -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="rankSelect" class="block text-xs font-semibold text-slate-400 mb-1">Rank / Grade</label>
+                            <select id="rankSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-army-gold outline-none"></select>
+                        </div>
+                        <div>
+                            <label for="mosInput" class="block text-xs font-semibold text-slate-400 mb-1">MOS / Branch</label>
+                            <input id="mosInput" type="text" value="11B" placeholder="e.g., 11B, 68W, 92Y" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono uppercase focus:ring-2 focus:ring-army-gold outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Position Title -->
+                    <div>
+                        <label for="positionInput" class="block text-xs font-semibold text-slate-400 mb-1">Position Title</label>
+                        <input id="positionInput" type="text" value="Platoon Sergeant" placeholder="e.g., Squad Leader, Company Commander" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-army-gold outline-none">
+                    </div>
+
+                    <!-- Unit / Organization -->
+                    <div>
+                        <label for="unitInput" class="block text-xs font-semibold text-slate-400 mb-1">Unit / Organization</label>
+                        <input id="unitInput" type="text" value="1st Battalion, 504th Infantry Regiment" placeholder="e.g., 1-504 PIR, 82nd Airborne Div" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-army-gold outline-none">
+                    </div>
+
+                    <!-- Optional Rated Soldier Name (Scanner Only) -->
+                    <div>
+                        <label for="soldierNameInput" class="block text-xs font-semibold text-slate-400 mb-1">
+                            Rated Soldier Name <span class="text-[10px] font-normal text-slate-500">(optional — scanner check only)</span>
+                        </label>
+                        <input id="soldierNameInput" type="text" placeholder="e.g., SSG Jordan Smith" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-army-gold outline-none">
+                    </div>
+
+                    <!-- Rating Period & Months -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <label for="periodInput" class="block text-xs font-semibold text-slate-400 mb-1">Rating Period</label>
+                            <input id="periodInput" type="text" value="20260101 - 20261231" placeholder="YYYYMMDD - YYYYMMDD" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:ring-2 focus:ring-army-gold outline-none">
+                        </div>
+                        <div>
+                            <label for="monthsInput" class="block text-xs font-semibold text-slate-400 mb-1">Months</label>
+                            <input id="monthsInput" type="number" value="12" min="1" max="24" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-army-gold outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Rater & Senior Rater Assessment -->
+                    <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-700/60">
+                        <div>
+                            <label for="raterAssessment" class="block text-xs font-semibold text-slate-400 mb-1">Rater Assessment</label>
+                            <select id="raterAssessment" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:ring-2 focus:ring-army-gold outline-none"></select>
+                        </div>
+                        <div>
+                            <label for="srAssessment" class="block text-xs font-semibold text-slate-400 mb-1">Senior Rater Profile</label>
+                            <select id="srAssessment" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:ring-2 focus:ring-army-gold outline-none">
+                                <option value="Most Qualified">Most Qualified</option>
+                                <option value="Highly Qualified" selected>Highly Qualified</option>
+                                <option value="Qualified">Qualified</option>
+                                <option value="Not Qualified">Not Qualified</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Draft Engine Card -->
+            <section class="bg-army-card border border-slate-700/80 rounded-xl shadow-xl overflow-hidden">
+                <div class="px-5 py-3.5 bg-slate-800/70 border-b border-slate-700 flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-army-gold flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Draft Engine
+                    </h2>
+                    <span class="text-[10px] font-mono text-slate-400">AI + Offline Ready</span>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <!-- Tabs -->
+                    <div class="flex border-b border-slate-700">
+                        <button id="tabModeA" type="button" class="flex-1 pb-2.5 text-xs font-bold border-b-2 border-army-gold text-army-gold transition">
+                            Mode A: Accomplishments
+                        </button>
+                        <button id="tabModeB" type="button" class="flex-1 pb-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition">
+                            Mode B: Generic Template
+                        </button>
+                    </div>
+
+                    <!-- Mode A Panel -->
+                    <div id="panelModeA" class="space-y-3">
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Paste or type raw Soldier accomplishments (one per line). The tool transforms them into quantified, high-impact AR 623-3 bullets.
+                        </p>
+                        <div>
+                            <label for="rawAccomplishments" class="sr-only">Raw Soldier Accomplishments</label>
+                            <textarea id="rawAccomplishments" rows="5" placeholder="Example:&#10;- Led 38-Soldier platoon through JRTC rotation with zero safety incidents.&#10;- Mentored 3 Squad Leaders; 2 earned EIB and 1 selected for Ranger School.&#10;- Maintained 585 ACFT score and 100% weapon qualification on M4/M240B.&#10;- Managed $4.2M in MTOE equipment with 100% accountability." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs font-mono text-slate-100 leading-relaxed focus:ring-2 focus:ring-army-gold outline-none resize-y">- Led 38-Soldier platoon through JRTC rotation with zero safety incidents.
+- Mentored 3 Squad Leaders; 2 earned EIB and 1 selected for Ranger School.
+- Maintained 585 ACFT score and 100% weapon qualification on M4 and M240B.
+- Managed $4.2M in MTOE equipment with zero loss during change of command.</textarea>
+                        </div>
+
+                        <!-- Senior Rater Enumeration Inputs (Mode A) -->
+                        <div class="p-3 rounded-lg bg-slate-900/90 border border-slate-700 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-army-gold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-ranking-star"></i> Senior Rater Enumeration
+                                </span>
+                                <span id="srEnumBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-army-olive/40 border border-army-gold/40 text-yellow-200">
+                                    Top 25% — Ranked #1 of 4
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="srRankPos" class="block text-[10px] font-semibold text-slate-400 mb-0.5">Rank in Pool</label>
+                                    <input id="srRankPos" type="number" min="1" value="1" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white focus:ring-2 focus:ring-army-gold outline-none">
+                                </div>
+                                <div>
+                                    <label for="srPoolTotal" class="block text-[10px] font-semibold text-slate-400 mb-0.5">Total Rated</label>
+                                    <input id="srPoolTotal" type="number" min="1" value="4" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white focus:ring-2 focus:ring-army-gold outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="srRecSelect" class="block text-[10px] font-semibold text-slate-400 mb-0.5">Promotion / Schooling Recommendation</label>
+                                <select id="srRecSelect" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white focus:ring-2 focus:ring-army-gold outline-none">
+                                    <option value="Promote Ahead of Peers">Promote Ahead of Peers</option>
+                                    <option value="Promote with Peers">Promote with Peers</option>
+                                    <option value="Most Qualified (MQ)">Most Qualified (MQ)</option>
+                                    <option value="Highly Qualified (HQ)">Highly Qualified (HQ)</option>
+                                    <option value="Send to Next Level PME/CCC/ILE">Send to Next Level PME/CCC/ILE</option>
+                                    <option value="Custom / None">Custom / None</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button id="btnGenerateModeA" type="button" class="w-full py-3 rounded-lg bg-gradient-to-r from-army-gold to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-army-gold/20 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bolt"></i> Generate From Accomplishments
+                        </button>
+                    </div>
+
+                    <!-- Mode B Panel (Zero-Number Policy) -->
+                    <div id="panelModeB" class="hidden space-y-4">
+                        <div class="p-3.5 rounded-lg bg-army-olive/30 border border-army-gold/50 flex items-start gap-2.5 shadow-inner">
+                            <i class="fa-solid fa-ban text-army-gold mt-0.5 text-sm shrink-0"></i>
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-army-gold">Zero-Number Policy Enforced</div>
+                                <p class="text-[11px] text-slate-200 leading-snug mt-1">
+                                    Generic evaluations contain <strong>NO fabricated metrics, percentages, dollar figures, counts, or invented statistics</strong>. Only bare-minimum "Met Standard" qualitative doctrinal phrasing is generated.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300 leading-relaxed">
+                            <i class="fa-solid fa-circle-info text-army-gold mr-1"></i>
+                            Tailors baseline duties strictly to the selected <strong class="text-white">Rank, MOS/Branch, Position, and Unit</strong>. Falls back immediately to a complete offline qualitative template if AI is unavailable.
+                        </div>
+
+                        <button id="btnGenerateModeB" type="button" class="w-full py-3 rounded-lg bg-gradient-to-r from-army-olive to-green-800 hover:from-army-oliveLight hover:to-green-700 border border-army-gold/40 text-white font-extrabold text-sm tracking-wide shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-shield"></i> Generate Generic (Zero-Number)
+                        </button>
+                    </div>
+
+                    <!-- Status / Loading Indicator -->
+                    <div id="aiStatus" class="hidden py-2.5 px-3.5 rounded-lg bg-slate-900 border border-army-gold/40 flex items-center justify-center gap-2.5 text-xs font-mono text-army-gold">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <span id="aiStatusText">PROCESSING...</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Column: Compliance Scanner, Bullet Bank & Editor Cards -->
+        <div class="lg:col-span-8 space-y-5">
+
+            <!-- Real-Time AR 623-3 Prohibited Language Scanner -->
+            <section id="scannerPanel" class="bg-army-card border border-slate-700/80 rounded-xl shadow-xl overflow-hidden">
+                <div class="px-4 py-2.5 bg-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <button id="btnToggleScanner" type="button" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200 hover:text-white transition">
+                        <i id="scannerIcon" class="fa-solid fa-shield-halved text-emerald-400"></i>
+                        <span>AR 623-3 Compliance Scanner</span>
+                        <span id="scannerSummaryBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-600/50 text-emerald-300">
+                            PASS • 0 Issues
+                        </span>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="btnFixAllNumbers" type="button" class="hidden px-2.5 py-1 rounded bg-amber-900/60 hover:bg-amber-800 border border-amber-500/60 text-[11px] font-bold text-amber-100 transition flex items-center gap-1">
+                            <i class="fa-solid fa-eraser"></i> Fix All (Strip Numbers)
+                        </button>
+                        <button id="btnExpandScanner" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="scannerDetails" class="hidden px-4 py-3 border-t border-slate-700/80 bg-slate-950/60 space-y-2 max-h-48 overflow-y-auto text-xs">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </section>
+
+            <!-- Collapsible Doctrinal Bullet Bank (Click-to-Insert) -->
+            <section id="bulletBankPanel" class="bg-army-card border border-slate-700/80 rounded-xl shadow-xl overflow-hidden">
+                <div class="px-4 py-2.5 bg-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <button id="btnToggleBulletBank" type="button" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-army-gold hover:text-yellow-300 transition">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>ADP 6-22 Doctrinal Bullet Bank</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-army-olive/40 border border-army-gold/40 text-yellow-200 normal-case">
+                            Zero-Number • Click to Insert
+                        </span>
+                    </button>
+                    <button id="btnExpandBulletBank" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5">
+                        <i id="bulletBankChevron" class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+
+                <div id="bulletBankBody" class="hidden border-t border-slate-700/80 bg-slate-950/60 p-4 space-y-3">
+                    <!-- Search Filter -->
+                    <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input id="bulletSearchInput" type="text" placeholder="Filter phrases (e.g., discipline, counseling, readiness, values)..." class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:ring-2 focus:ring-army-gold outline-none">
+                        </div>
+                        <button id="btnClearBulletSearch" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-slate-300 shrink-0">
+                            Clear Filter
+                        </button>
+                    </div>
+
+                    <!-- Category Tabs -->
+                    <div id="bulletBankTabs" class="flex flex-wrap gap-1.5">
+                        <!-- Dynamically rendered -->
+                    </div>
+
+                    <!-- Phrases List -->
+                    <div id="bulletBankList" class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
+                        <!-- Dynamically rendered -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- EES-Style Editor Cards -->
+            <div id="editorColumn" class="space-y-5">
+                <!-- Dynamically populated by JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Dedicated Quick-Copy 'EES Paste Mode' View -->
+    <section id="eesPasteWorkspace" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+        <!-- Top Status Banner -->
+        <div class="bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-950 border border-emerald-500/50 text-emerald-400">
+                        <i class="fa-solid fa-clipboard-check"></i>
+                    </span>
+                    <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
+                        EES Quick-Copy <span class="text-emerald-400">Paste Mode</span>
+                    </h2>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">
+                    Stripped-down view with live ASCII scrubbing. Click <strong class="text-slate-200">Copy for EES</strong> on any block to copy clean, EES-safe plain text.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <span id="eesOverallBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/50 text-emerald-300">
+                    All Blocks Verified
+                </span>
+                <button id="btnReturnToEditor" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left text-army-gold"></i> Return to Editor
+                </button>
+            </div>
+        </div>
+
+        <!-- Single-Column Stack of EES Copy Cards -->
+        <div id="eesPasteCardsContainer" class="space-y-4">
+            <!-- Dynamically populated by JavaScript -->
+        </div>
+    </section>
+
+    <!-- Print / PDF Review Sheet (Visible only when printing) -->
+    <section id="printReviewSheet" aria-hidden="true"></section>
+
+    <!-- Multi-Draft Profile Manager Modal -->
+    <div id="draftsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-army-gold/50 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 bg-slate-800/90 border-b border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-army-gold flex items-center gap-2">
+                        <i class="fa-solid fa-folder-open"></i> Saved Evaluation Drafts
+                    </h2>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Manage multiple Soldiers' drafts locally or back up via JSON.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnExportJson" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-export text-army-gold"></i> Export All (.json)
+                    </button>
+                    <button id="btnImportJson" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-import text-army-gold"></i> Import (.json)
+                    </button>
+                    <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden">
+                    <button id="btnCloseDraftsModal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white transition flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="px-5 py-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <span id="draftsModalCountLabel" class="text-xs font-mono text-slate-400">1 saved draft</span>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btnNewBlankDraft" type="button" class="px-3 py-1.5 rounded-lg bg-army-gold hover:bg-yellow-400 text-slate-950 text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> New Blank Draft
+                    </button>
+                    <button id="btnNewGenericDraft" type="button" class="px-3 py-1.5 rounded-lg bg-army-olive hover:bg-army-oliveLight border border-army-gold/40 text-white text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-shield"></i> New Generic (Mode B)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drafts List -->
+            <div id="draftsListContainer" class="p-5 overflow-y-auto space-y-3 flex-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Rename Draft Modal -->
+    <div id="renameModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-army-gold/50 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-army-gold">Rename Draft</h3>
+                <button id="btnCloseRenameModal" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label for="renameDraftInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Draft Title</label>
+                    <input id="renameDraftInput" type="text" placeholder="e.g., SFC Smith - Annual NCOER" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-army-gold outline-none">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button id="btnCancelRename" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-600">Cancel</button>
+                    <button id="btnConfirmRename" type="button" class="px-4 py-2 rounded-lg bg-army-gold hover:bg-yellow-400 text-slate-950 text-xs font-bold">Save Name</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal (No native alert/confirm) -->
+    <!-- Settings Modal (Optional User Gemini API Key) -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-army-gold/50 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-army-gold flex items-center gap-2">
+                    <i class="fa-solid fa-gear"></i> API & Settings
+                </h3>
+                <button id="btnCloseSettingsModal" type="button" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-950 border border-slate-700/80">
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Current Mode</span>
+                    <span id="apiKeyStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">
+                        Offline Template Mode
+                    </span>
+                </div>
+
+                <div>
+                    <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                        Gemini API Key <span class="text-[10px] font-normal text-slate-500">(optional)</span>
+                    </label>
+                    <div class="relative flex items-center">
+                        <input id="apiKeyInput" type="password" placeholder="Paste your Gemini API key (AIza...)" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-3 pr-10 py-2 text-xs font-mono text-white focus:ring-2 focus:ring-army-gold outline-none">
+                        <button id="btnToggleApiKeyVisibility" type="button" title="Show/Hide API Key" class="absolute right-2.5 text-slate-400 hover:text-army-gold text-xs transition">
+                            <i id="apiKeyVisibilityIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-lg bg-slate-950/70 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed flex items-start gap-2">
+                    <i class="fa-solid fa-lock text-army-gold mt-0.5 shrink-0"></i>
+                    <p>
+                        Your API key stays strictly in your browser's <code class="font-mono text-yellow-200">localStorage</code> and is never sent anywhere except Google's Gemini API when you click Generate or Refine. Leave blank to use built-in offline templates.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button id="btnClearApiKey" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-red-950/60 border border-slate-600 hover:border-red-500/60 text-xs font-semibold text-slate-300 hover:text-red-300 transition">
+                        Clear Key
+                    </button>
+                    <div class="flex gap-2">
+                        <button id="btnCancelSettings" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-600 transition">
+                            Close
+                        </button>
+                        <button id="btnSaveApiKey" type="button" class="px-4 py-2 rounded-lg bg-army-gold hover:bg-yellow-400 text-slate-950 text-xs font-bold transition">
+                            Save Key
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AR 623-3 Cheat Sheet Modal -->
+    <div id="cheatSheetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-army-gold/50 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+            <div class="px-5 py-4 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between sticky top-0">
+                <h2 class="text-sm font-extrabold uppercase tracking-wider text-army-gold flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i> AR 623-3 Quick Reference Cheat Sheet
+                </h2>
+                <button id="btnCloseCheatSheet" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white transition flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-5 text-xs">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-950/70 border border-army-gold/40">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-army-gold mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt"></i> Mode A: Quantified Accomplishments
+                        </h3>
+                        <p class="text-[11px] text-slate-300 mb-2">Use verified numbers, percentages, dollar figures, and scope:</p>
+                        <ul class="list-disc list-inside text-slate-200 space-y-1 text-[11px] font-mono">
+                            <li>"Led 38-Soldier platoon; achieved 100% qualification."</li>
+                            <li>"Managed $4.2M in MTOE equipment with zero loss."</li>
+                            <li>"Mentored 3 NCOs; 2 earned EIB on first attempt."</li>
+                        </ul>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-950/70 border border-army-oliveLight/60">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-ban"></i> Mode B: Zero-Number Generic
+                        </h3>
+                        <p class="text-[11px] text-slate-300 mb-2">Strict bare-minimum "Met Standard" qualitative phrasing (no numbers):</p>
+                        <ul class="list-disc list-inside text-slate-200 space-y-1 text-[11px] font-mono">
+                            <li>"Maintained accountability of assigned equipment per unit standards."</li>
+                            <li>"Ensured subordinates completed mandatory training requirements."</li>
+                            <li>"Enforced Army standards for discipline and physical readiness."</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-yellow-400 mb-2">Leadership & Influence Verbs</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Spearheaded</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Orchestrated</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Mentored</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Synchronized</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Galvanized</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Championed</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Directed</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-yellow-400 mb-2">Execution & Results Verbs</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Executed</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Streamlined</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Achieved</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Surpassed</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Eliminated</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Accelerated</span>
+                        <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-xs font-mono">Delivered</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            'use strict';
+
+            // --- Storage Keys & Constants ---
+            const STORAGE_KEY_DRAFTS = 'army_eval_tool_v3_drafts';
+            const STORAGE_KEY_ACTIVE_ID = 'army_eval_tool_v3_active_id';
+            const LEGACY_STORAGE_KEY = 'army_eval_tool_v2_draft';
+            const STORAGE_KEY_API = 'army_eval_tool_api_key';
+            const EES_CHARS_PER_LINE = 90;
+
+            const RANKS = {
+                NCOER: ['SGT', 'SSG', 'SFC', 'MSG', '1SG', 'SGM', 'CSM'],
+                OER: ['WO1', 'CW2', 'CW3', 'CW4', 'CW5', '2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL']
+            };
+
+            const RATER_ASSESSMENTS = {
+                NCOER: ['Far Exceeded Standard', 'Exceeded Standard', 'Met Standard', 'Did Not Meet Standard'],
+                OER: ['Excels', 'Proficient', 'Capable', 'Unsatisfactory']
+            };
+
+            const SECTIONS = [
+                { id: 'dutyDescription', title: 'Duty Description', subtitle: 'Significant duties, responsibilities, and scope of supervision.', max: 1200, rows: 3, highlight: false },
+                { id: 'character', title: 'Character', subtitle: 'Army Values, Empathy, Warrior Ethos & Service Ethos, Discipline.', max: 700, rows: 3, highlight: false },
+                { id: 'presence', title: 'Presence', subtitle: 'Military & Professional Bearing, Fitness, Confidence, Resilience.', max: 700, rows: 3, highlight: false },
+                { id: 'intellect', title: 'Intellect', subtitle: 'Mental Agility, Sound Judgment, Innovation, Interpersonal Tact, Expertise.', max: 700, rows: 3, highlight: false },
+                { id: 'leads', title: 'Leads', subtitle: 'Leads Others, Builds Trust, Extends Influence, Leads by Example, Communicates.', max: 700, rows: 3, highlight: false },
+                { id: 'develops', title: 'Develops', subtitle: 'Creates Positive Environment, Prepares Self, Develops Others, Stewards Profession.', max: 700, rows: 3, highlight: false },
+                { id: 'achieves', title: 'Achieves', subtitle: 'Gets Results, Mission Accomplishment, Resource Management.', max: 700, rows: 3, highlight: false },
+                { id: 'raterOverall', title: 'Rater Overall Assessment', subtitle: 'Narrative summary of overall execution, strengths, and readiness.', max: 1000, rows: 4, highlight: false },
+                { id: 'seniorRater', title: 'Senior Rater Narrative', subtitle: 'Potential, promotion recommendation, and future assignment/schooling.', max: 1000, rows: 4, highlight: true }
+            ];
+
+            // --- Doctrinal Bullet Bank (ADP 6-22 / AR 623-3, strictly Zero-Number) ---
+            const BULLET_BANK = {
+                character: [
+                    'Upheld the Army Values and Warrior Ethos in the execution of daily duties.',
+                    'Maintained personal discipline and adhered to established unit policies and regulations.',
+                    'Demonstrated integrity and accountability when supervising assigned personnel and resources.',
+                    'Fostered a climate of dignity, respect, and equal opportunity across the organization.'
+                ],
+                presence: [
+                    'Maintained proper military bearing, appearance, and professionalism in accordance with Army standards.',
+                    'Met established physical readiness and body composition standards consistently.',
+                    'Displayed steady composure and resilience while executing assigned tasks under routine and field conditions.',
+                    'Projected quiet confidence and professionalism when representing the unit to senior leadership.'
+                ],
+                intellect: [
+                    'Applied sound judgment and doctrinal knowledge to accomplish assigned missions effectively.',
+                    'Demonstrated effective problem-solving skills when addressing operational and administrative challenges.',
+                    'Maintained technical and tactical proficiency required for the assigned grade and duty position.',
+                    'Exercised interpersonal tact while coordinating across staff sections and supporting elements.'
+                ],
+                leads: [
+                    'Enforced Army standards for discipline, appearance, and physical readiness among subordinates.',
+                    'Communicated commander\'s intent and task requirements clearly to ensure shared understanding.',
+                    'Led by example and built trust through consistent, transparent, and fair leadership.',
+                    'Extended influence beyond the immediate chain of command to support mission execution.'
+                ],
+                develops: [
+                    'Ensured subordinates completed mandatory training requirements in accordance with unit schedules.',
+                    'Provided routine performance counseling and constructive guidance to support professional growth.',
+                    'Stewarded the profession by maintaining standards of conduct and supporting unit cohesion.',
+                    'Prepared self through continuous self-development and adherence to doctrinal updates.'
+                ],
+                achieves: [
+                    'Accomplished assigned missions and tasks safely, accurately, and on schedule.',
+                    'Maintained accountability of assigned equipment in accordance with unit standards.',
+                    'Met established operational and administrative benchmarks required for the duty position.',
+                    'Allocated available resources responsibly to sustain unit readiness and mission effectiveness.'
+                ],
+                raterOverall: [
+                    'Consistently met Army standards while performing assigned duties reliably and professionally.',
+                    'Maintained accountability of assigned equipment and supported overall unit readiness.',
+                    'A dependable leader who executes tasks thoroughly and contributes steadily to mission accomplishment.',
+                    'Demonstrated consistent adherence to Army Values, discipline, and operational standards.'
+                ],
+                seniorRater: [
+                    'Demonstrates the potential to serve successfully in positions of increased responsibility.',
+                    'Recommended for continued professional development and appropriate PME schooling.',
+                    'Ready for subsequent assignment in a comparable or next-level leadership role.',
+                    'Displays steady character and competence warranting continued progression in the career field.'
+                ]
+            };
+
+            const BULLET_BANK_CATEGORIES = [
+                { id: 'character', label: 'Character' },
+                { id: 'presence', label: 'Presence' },
+                { id: 'intellect', label: 'Intellect' },
+                { id: 'leads', label: 'Leads' },
+                { id: 'develops', label: 'Develops' },
+                { id: 'achieves', label: 'Achieves' },
+                { id: 'raterOverall', label: 'Rater Overall' },
+                { id: 'seniorRater', label: 'Senior Rater' }
+            ];
+
+            // --- App State ---
+            let drafts = [];
+            let activeDraftId = null;
+            let currentReportType = 'NCOER';
+            let currentDraftMode = 'A';
+            let activeBulletCategory = 'character';
+            let isEesPasteMode = false;
+            let autoSaveTimer = null;
+            let pendingConfirmCallback = null;
+            let pendingRenameDraftId = null;
+
+            // --- Utility: Unique ID & Formatting ---
+            function generateId() {
+                return `draft_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            }
+
+            function formatTimestamp(ts) {
+                try {
+                    const d = new Date(ts);
+                    return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                } catch (err) {
+                    return '';
+                }
+            }
+
+            function createDefaultDraft(options = {}) {
+                const type = options.reportType || 'NCOER';
+                const mode = options.draftMode || 'A';
+                const rank = options.rank || (type === 'NCOER' ? 'SFC' : 'CPT');
+                const mos = options.mos || (type === 'NCOER' ? '11B' : '11A');
+                const position = options.position || (type === 'NCOER' ? 'Platoon Sergeant' : 'Company Commander');
+                const unit = options.unit || '1st Battalion, 504th Infantry Regiment';
+                const now = Date.now();
+
+                const sections = {};
+                SECTIONS.forEach(s => { sections[s.id] = ''; });
+
+                const draft = {
+                    id: generateId(),
+                    title: options.title || `${rank} — ${position}`,
+                    reportType: type,
+                    draftMode: mode,
+                    rank,
+                    mos,
+                    position,
+                    unit,
+                    soldierName: options.soldierName || '',
+                    period: options.period || '20260101 - 20261231',
+                    months: options.months || '12',
+                    raterAssessment: options.raterAssessment || RATER_ASSESSMENTS[type][type === 'NCOER' ? 2 : 1],
+                    srAssessment: options.srAssessment || 'Highly Qualified',
+                    rawAccomplishments: options.rawAccomplishments !== undefined
+                        ? options.rawAccomplishments
+                        : (mode === 'A'
+                            ? '- Led 38-Soldier platoon through JRTC rotation with zero safety incidents.\n- Mentored 3 Squad Leaders; 2 earned EIB and 1 selected for Ranger School.\n- Maintained 585 ACFT score and 100% weapon qualification on M4 and M240B.\n- Managed $4.2M in MTOE equipment with zero loss during change of command.'
+                            : ''),
+                    srRankPos: options.srRankPos || '1',
+                    srPoolTotal: options.srPoolTotal || '4',
+                    srRecSelect: options.srRecSelect || 'Promote Ahead of Peers',
+                    sections: options.sections ? { ...sections, ...options.sections } : sections,
+                    updatedAt: now
+                };
+
+                if (options.prefillGeneric) {
+                    const tpl = getOfflineGenericTemplate({
+                        type: draft.reportType,
+                        rank: draft.rank,
+                        mos: draft.mos,
+                        position: draft.position,
+                        unit: draft.unit
+                    });
+                    draft.sections = { ...tpl };
+                }
+
+                return draft;
+            }
+
+            // --- Storage Load / Migrate / Persist ---
+            function loadAllDraftsFromStorage() {
+                try {
+                    const rawDrafts = localStorage.getItem(STORAGE_KEY_DRAFTS);
+                    const storedActiveId = localStorage.getItem(STORAGE_KEY_ACTIVE_ID);
+
+                    if (rawDrafts) {
+                        const parsed = JSON.parse(rawDrafts);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            drafts = parsed;
+                            activeDraftId = drafts.some(d => d.id === storedActiveId) ? storedActiveId : drafts[0].id;
+                            return { migrated: false, count: drafts.length };
+                        }
+                    }
+
+                    // Migrate legacy single draft if present
+                    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+                    if (legacyRaw) {
+                        const legacy = JSON.parse(legacyRaw);
+                        const migrated = createDefaultDraft({
+                            title: `${legacy.rank || 'SFC'} — ${legacy.position || 'Migrated Draft'}`,
+                            reportType: legacy.reportType || 'NCOER',
+                            draftMode: legacy.draftMode || 'A',
+                            rank: legacy.rank,
+                            mos: legacy.mos,
+                            position: legacy.position,
+                            unit: legacy.unit,
+                            soldierName: legacy.soldierName,
+                            period: legacy.period,
+                            months: legacy.months,
+                            raterAssessment: legacy.raterAssessment,
+                            srAssessment: legacy.srAssessment,
+                            rawAccomplishments: legacy.rawAccomplishments,
+                            srRankPos: legacy.srRankPos,
+                            srPoolTotal: legacy.srPoolTotal,
+                            srRecSelect: legacy.srRecSelect,
+                            sections: legacy.sections || {}
+                        });
+                        drafts = [migrated];
+                        activeDraftId = migrated.id;
+                        persistDrafts();
+                        return { migrated: true, count: 1 };
+                    }
+                } catch (err) {
+                    // Fallback to fresh draft if storage is corrupt or blocked
+                }
+
+                const fresh = createDefaultDraft({ title: 'SFC — Platoon Sergeant' });
+                drafts = [fresh];
+                activeDraftId = fresh.id;
+                persistDrafts();
+                return { migrated: false, count: 1 };
+            }
+
+            function persistDrafts() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_DRAFTS, JSON.stringify(drafts));
+                    localStorage.setItem(STORAGE_KEY_ACTIVE_ID, activeDraftId);
+                    updateDraftsCountBadge();
+
+                    const statusEl = document.getElementById('autoSaveStatus');
+                    if (statusEl) {
+                        const now = new Date().toLocaleTimeString([], { hour12: false });
+                        statusEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Saved ${now}`;
+                    }
+                } catch (err) {
+                    // Ignore quota/sandbox errors silently
+                }
+            }
+
+            function getActiveDraft() {
+                return drafts.find(d => d.id === activeDraftId) || drafts[0];
+            }
+
+            function updateDraftsCountBadge() {
+                const badge = document.getElementById('draftsCountBadge');
+                const label = document.getElementById('draftsModalCountLabel');
+                if (badge) badge.textContent = String(drafts.length);
+                if (label) label.textContent = `${drafts.length} saved draft${drafts.length === 1 ? '' : 's'}`;
+            }
+
+            function syncFormIntoActiveDraft() {
+                const d = getActiveDraft();
+                if (!d) return;
+                d.reportType = currentReportType;
+                d.draftMode = currentDraftMode;
+                d.rank = document.getElementById('rankSelect').value;
+                d.mos = document.getElementById('mosInput').value;
+                d.position = document.getElementById('positionInput').value;
+                d.unit = document.getElementById('unitInput').value;
+                d.soldierName = document.getElementById('soldierNameInput').value;
+                d.period = document.getElementById('periodInput').value;
+                d.months = document.getElementById('monthsInput').value;
+                d.raterAssessment = document.getElementById('raterAssessment').value;
+                d.srAssessment = document.getElementById('srAssessment').value;
+                d.rawAccomplishments = document.getElementById('rawAccomplishments').value;
+                d.srRankPos = document.getElementById('srRankPos').value;
+                d.srPoolTotal = document.getElementById('srPoolTotal').value;
+                d.srRecSelect = document.getElementById('srRecSelect').value;
+                d.sections = d.sections || {};
+                SECTIONS.forEach(s => {
+                    const el = document.getElementById(`text-${s.id}`);
+                    if (el) d.sections[s.id] = el.value;
+                });
+                d.updatedAt = Date.now();
+            }
+
+            function saveActiveDraftNow() {
+                syncFormIntoActiveDraft();
+                persistDrafts();
+            }
+
+            function scheduleAutoSave() {
+                if (autoSaveTimer) clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(saveActiveDraftNow, 400);
+            }
+
+            function loadDraftIntoForm(draft) {
+                if (!draft) return;
+                activeDraftId = draft.id;
+
+                setReportType(draft.reportType || 'NCOER', false);
+                document.getElementById('rankSelect').value = draft.rank || (draft.reportType === 'OER' ? 'CPT' : 'SFC');
+                document.getElementById('mosInput').value = draft.mos || '';
+                document.getElementById('positionInput').value = draft.position || '';
+                document.getElementById('unitInput').value = draft.unit || '';
+                document.getElementById('soldierNameInput').value = draft.soldierName || '';
+                document.getElementById('periodInput').value = draft.period || '';
+                document.getElementById('monthsInput').value = draft.months || '12';
+                document.getElementById('raterAssessment').value = draft.raterAssessment || RATER_ASSESSMENTS[currentReportType][0];
+                document.getElementById('srAssessment').value = draft.srAssessment || 'Highly Qualified';
+                document.getElementById('rawAccomplishments').value = draft.rawAccomplishments || '';
+                document.getElementById('srRankPos').value = draft.srRankPos || '1';
+                document.getElementById('srPoolTotal').value = draft.srPoolTotal || '4';
+                document.getElementById('srRecSelect').value = draft.srRecSelect || 'Promote Ahead of Peers';
+
+                SECTIONS.forEach(s => {
+                    const el = document.getElementById(`text-${s.id}`);
+                    if (el) el.value = (draft.sections && draft.sections[s.id]) || '';
+                });
+
+                document.getElementById('activeDraftTitleLabel').textContent = draft.title || `${draft.rank} — ${draft.position}`;
+                setDraftTab(draft.draftMode || 'A', false);
+                updateFormBadge();
+                updateSrEnumBadge();
+                updateAllCounters();
+                runComplianceScanner();
+                persistDrafts();
+            }
+
+            // --- Profile Snapshot ---
+            function getProfile() {
+                const rankPos = Math.max(1, parseInt(document.getElementById('srRankPos').value, 10) || 1);
+                const poolTotal = Math.max(rankPos, parseInt(document.getElementById('srPoolTotal').value, 10) || 1);
+                const percentile = Math.min(100, Math.max(1, Math.round((rankPos / poolTotal) * 100)));
+                return {
+                    type: currentReportType,
+                    draftMode: currentDraftMode,
+                    form: document.getElementById('formBadge').textContent.trim(),
+                    rank: document.getElementById('rankSelect').value || (currentReportType === 'NCOER' ? 'SFC' : 'CPT'),
+                    mos: (document.getElementById('mosInput').value || '11B').trim().toUpperCase(),
+                    position: (document.getElementById('positionInput').value || 'Leader').trim(),
+                    unit: (document.getElementById('unitInput').value || 'U.S. Army Unit').trim(),
+                    soldierName: (document.getElementById('soldierNameInput').value || '').trim(),
+                    period: (document.getElementById('periodInput').value || 'YYYYMMDD - YYYYMMDD').trim(),
+                    months: document.getElementById('monthsInput').value || '12',
+                    raterLevel: document.getElementById('raterAssessment').value,
+                    srLevel: document.getElementById('srAssessment').value,
+                    srRankPos: rankPos,
+                    srPoolTotal: poolTotal,
+                    srPercentile: percentile,
+                    srRec: document.getElementById('srRecSelect').value
+                };
+            }
+
+            function updateSrEnumBadge() {
+                const p = getProfile();
+                const badge = document.getElementById('srEnumBadge');
+                if (badge) {
+                    badge.textContent = `Top ${p.srPercentile}% — Ranked #${p.srRankPos} of ${p.srPoolTotal}`;
+                }
+            }
+
+            function buildEnumerationSentence() {
+                const p = getProfile();
+                const recText = p.srRec && p.srRec !== 'Custom / None' ? `${p.srRec}.` : '';
+                return `Ranked #${p.srRankPos} of ${p.srPoolTotal} ${p.rank}s I senior rate (Top ${p.srPercentile}%). ${recText}`.trim();
+            }
+
+            // --- Editor Cards Renderer ---
+            function renderEditorCards() {
+                const container = document.getElementById('editorColumn');
+                container.innerHTML = SECTIONS.map(s => {
+                    const borderClass = s.highlight ? 'border-army-gold/50' : 'border-slate-700/80';
+                    const headerClass = s.highlight
+                        ? 'bg-gradient-to-r from-slate-800 to-army-olive/35 border-army-gold/30'
+                        : 'bg-slate-800/70 border-slate-700';
+                    const iconHtml = s.highlight ? '<i class="fa-solid fa-medal mr-1.5"></i>' : '';
+                    const insertEnumBtn = s.id === 'seniorRater'
+                        ? `<button type="button" data-action="insert-enum" title="Insert Senior Rater Enumeration" class="px-2 py-1 rounded bg-army-olive/60 hover:bg-army-oliveLight text-yellow-200 border border-army-gold/40 text-[11px] font-semibold transition flex items-center gap-1">
+                               <i class="fa-solid fa-ranking-star"></i><span class="hidden sm:inline">Insert Enum</span>
+                           </button>`
+                        : '';
+
+                    return `
+                        <div class="bg-army-card border ${borderClass} rounded-xl shadow-xl overflow-hidden">
+                            <div class="px-5 py-3 ${headerClass} border-b flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="text-xs font-bold uppercase tracking-wider text-army-gold flex items-center">${iconHtml}${s.title}</h3>
+                                        <span id="warn-${s.id}" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-500/60 text-amber-300 cursor-help"></span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400">${s.subtitle}</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span id="lines-${s.id}" class="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800" title="Estimated EES lines (~${EES_CHARS_PER_LINE} chars/line)">~0 ln</span>
+                                    <span id="count-${s.id}" class="text-[11px] font-mono text-slate-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-700 mr-1">0 / ${s.max}</span>
+                                    ${insertEnumBtn}
+                                    <button type="button" data-action="refine" data-section="${s.id}" data-mode="quantify" title="Quantify" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-army-gold border border-slate-600 text-[11px] font-semibold transition flex items-center gap-1">
+                                        <i class="fa-solid fa-chart-line"></i><span class="hidden sm:inline">Quantify</span>
+                                    </button>
+                                    <button type="button" data-action="refine" data-section="${s.id}" data-mode="verbs" title="Strengthen Verbs" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-army-gold border border-slate-600 text-[11px] font-semibold transition flex items-center gap-1">
+                                        <i class="fa-solid fa-bolt"></i><span class="hidden sm:inline">Verbs</span>
+                                    </button>
+                                    <button type="button" data-action="refine" data-section="${s.id}" data-mode="strip" title="Strip Numbers / Make Generic" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-army-gold border border-slate-600 text-[11px] font-semibold transition flex items-center gap-1">
+                                        <i class="fa-solid fa-eraser"></i><span class="hidden sm:inline">Strip #</span>
+                                    </button>
+                                    <button type="button" data-action="copy" data-section="${s.id}" title="Copy Section" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-army-gold border border-slate-600 text-[11px] font-semibold transition">
+                                        <i class="fa-solid fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <textarea id="text-${s.id}" data-section-input="${s.id}" data-max="${s.max}" rows="${s.rows}" placeholder="Enter or generate ${s.title.toLowerCase()}..." class="w-full bg-slate-900/80 border border-slate-700 rounded-lg p-3 text-sm text-slate-100 font-mono leading-relaxed focus:ring-2 focus:ring-army-gold outline-none resize-y"></textarea>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // --- Report Type & Form Badge ---
+            function setReportType(type, resetDefaults = true) {
+                currentReportType = type;
+                const btnNCOER = document.getElementById('btnNCOER');
+                const btnOER = document.getElementById('btnOER');
+
+                if (type === 'NCOER') {
+                    btnNCOER.className = 'py-2 rounded-md text-xs font-bold transition bg-army-gold text-slate-950 shadow';
+                    btnOER.className = 'py-2 rounded-md text-xs font-bold transition text-slate-400 hover:text-white';
+                    if (resetDefaults) {
+                        document.getElementById('mosInput').value = '11B';
+                        document.getElementById('positionInput').value = 'Platoon Sergeant';
+                    }
+                } else {
+                    btnOER.className = 'py-2 rounded-md text-xs font-bold transition bg-army-gold text-slate-950 shadow';
+                    btnNCOER.className = 'py-2 rounded-md text-xs font-bold transition text-slate-400 hover:text-white';
+                    if (resetDefaults) {
+                        document.getElementById('mosInput').value = '11A';
+                        document.getElementById('positionInput').value = 'Company Commander';
+                    }
+                }
+
+                const rankSelect = document.getElementById('rankSelect');
+                rankSelect.innerHTML = RANKS[type].map(r => `<option value="${r}">${r}</option>`).join('');
+                rankSelect.value = type === 'NCOER' ? 'SFC' : 'CPT';
+
+                const raterSelect = document.getElementById('raterAssessment');
+                raterSelect.innerHTML = RATER_ASSESSMENTS[type].map(a => `<option value="${a}">${a}</option>`).join('');
+
+                updateFormBadge();
+                updateSrEnumBadge();
+                if (resetDefaults) scheduleAutoSave();
+            }
+
+            function updateFormBadge() {
+                const rank = document.getElementById('rankSelect').value;
+                const badge = document.getElementById('formBadge');
+                if (currentReportType === 'NCOER') {
+                    if (rank === 'SGT') badge.textContent = 'DA 2166-9-1';
+                    else if (['SSG', 'SFC'].includes(rank)) badge.textContent = 'DA 2166-9-2';
+                    else badge.textContent = 'DA 2166-9-3';
+                } else {
+                    if (['WO1', 'CW2', 'CW3', '2LT', '1LT', 'CPT'].includes(rank)) badge.textContent = 'DA 67-10-1';
+                    else if (['CW4', 'CW5', 'MAJ', 'LTC'].includes(rank)) badge.textContent = 'DA 67-10-2';
+                    else badge.textContent = 'DA 67-10-3';
+                }
+            }
+
+            function setDraftTab(mode, save = true) {
+                currentDraftMode = mode;
+                const tabA = document.getElementById('tabModeA');
+                const tabB = document.getElementById('tabModeB');
+                const panelA = document.getElementById('panelModeA');
+                const panelB = document.getElementById('panelModeB');
+
+                if (mode === 'A') {
+                    tabA.className = 'flex-1 pb-2.5 text-xs font-bold border-b-2 border-army-gold text-army-gold transition';
+                    tabB.className = 'flex-1 pb-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition';
+                    panelA.classList.remove('hidden');
+                    panelB.classList.add('hidden');
+                } else {
+                    tabB.className = 'flex-1 pb-2.5 text-xs font-bold border-b-2 border-army-gold text-army-gold transition';
+                    tabA.className = 'flex-1 pb-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition';
+                    panelB.classList.remove('hidden');
+                    panelA.classList.add('hidden');
+                }
+                runComplianceScanner();
+                if (save) scheduleAutoSave();
+            }
+
+            // --- Character Counter & EES Line-Wrap Estimator ---
+            function estimateLines(text) {
+                if (!text.trim()) return 0;
+                return text.split('\n').reduce((sum, line) => {
+                    const len = line.length;
+                    return sum + Math.max(1, Math.ceil(len / EES_CHARS_PER_LINE));
+                }, 0);
+            }
+
+            function updateCounter(id, max) {
+                const el = document.getElementById(`text-${id}`);
+                const counter = document.getElementById(`count-${id}`);
+                const linesEl = document.getElementById(`lines-${id}`);
+                if (!el || !counter) return;
+
+                const len = el.value.length;
+                counter.textContent = `${len} / ${max}`;
+                counter.classList.remove('text-red-400', 'border-red-500', 'text-yellow-300', 'border-yellow-500', 'text-slate-300', 'border-slate-700');
+                if (len > max) {
+                    counter.classList.add('text-red-400', 'border-red-500');
+                } else if (len > max * 0.9) {
+                    counter.classList.add('text-yellow-300', 'border-yellow-500');
+                } else {
+                    counter.classList.add('text-slate-300', 'border-slate-700');
+                }
+
+                if (linesEl) {
+                    const lines = estimateLines(el.value);
+                    linesEl.textContent = `~${lines} ln`;
+                }
+            }
+
+            function updateAllCounters() {
+                SECTIONS.forEach(s => updateCounter(s.id, s.max));
+            }
+
+            // --- Live ASCII Sanitization & EES Paste Mode ---
+            function sanitizeForEes(rawText) {
+                const input = rawText || '';
+                const fixes = [];
+                let cleaned = input;
+
+                const doubleQuotes = (cleaned.match(/[“”„‟]/g) || []).length;
+                if (doubleQuotes > 0) {
+                    cleaned = cleaned.replace(/[“”„‟]/g, '"');
+                    fixes.push(`${doubleQuotes} curly double quote${doubleQuotes === 1 ? '' : 's'}`);
+                }
+
+                const singleQuotes = (cleaned.match(/[‘’‚‛`´]/g) || []).length;
+                if (singleQuotes > 0) {
+                    cleaned = cleaned.replace(/[‘’‚‛`´]/g, "'");
+                    fixes.push(`${singleQuotes} smart apostrophe${singleQuotes === 1 ? '' : 's'}`);
+                }
+
+                const dashes = (cleaned.match(/[—–―−]/g) || []).length;
+                if (dashes > 0) {
+                    cleaned = cleaned.replace(/[—–―−]/g, '-');
+                    fixes.push(`${dashes} em/en dash${dashes === 1 ? '' : 'es'}`);
+                }
+
+                const ellipses = (cleaned.match(/…/g) || []).length;
+                if (ellipses > 0) {
+                    cleaned = cleaned.replace(/…/g, '...');
+                    fixes.push(`${ellipses} ellipsis`);
+                }
+
+                const wsMatches = (cleaned.match(/[\u00A0\u200B-\u200D\uFEFF\t]/g) || []).length;
+                if (wsMatches > 0) {
+                    cleaned = cleaned.replace(/[\u00A0\u200B-\u200D\uFEFF\t]/g, ' ');
+                    fixes.push(`${wsMatches} hidden space/tab${wsMatches === 1 ? '' : 's'}`);
+                }
+
+                // Normalize CRLF/CR, trim trailing spaces per line, collapse 3+ consecutive newlines
+                const beforeLineNorm = cleaned;
+                cleaned = cleaned
+                    .replace(/\r\n?/g, '\n')
+                    .split('\n')
+                    .map(line => line.replace(/[ ]+$/g, ''))
+                    .join('\n')
+                    .replace(/\n{2,}/g, '\n')
+                    .trim();
+
+                if (beforeLineNorm.trim() !== cleaned && beforeLineNorm.replace(/\r\n?/g, '\n') !== cleaned) {
+                    fixes.push('weird line breaks/trailing spaces');
+                }
+
+                // Detect any remaining non-ASCII characters (printable ASCII 0x20-0x7E + newline)
+                const remainingNonAscii = cleaned.match(/[^\x20-\x7E\n]/g) || [];
+                const uniqueNonAscii = [...new Set(remainingNonAscii)];
+
+                return {
+                    raw: input,
+                    cleaned,
+                    fixes,
+                    totalFixes: fixes.length,
+                    remainingNonAscii: uniqueNonAscii
+                };
+            }
+
+            function escapeHtml(str) {
+                return (str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function renderEesPasteMode() {
+                const container = document.getElementById('eesPasteCardsContainer');
+                const overallBadge = document.getElementById('eesOverallBadge');
+                if (!container) return;
+
+                let totalFixedBlocks = 0;
+                let totalWarningBlocks = 0;
+
+                container.innerHTML = SECTIONS.map(s => {
+                    const el = document.getElementById(`text-${s.id}`);
+                    const rawVal = el ? el.value : '';
+                    const result = sanitizeForEes(rawVal);
+                    const len = result.cleaned.length;
+                    const lines = estimateLines(result.cleaned);
+                    const isOverMax = len > s.max;
+                    const isNearMax = !isOverMax && len > s.max * 0.9;
+
+                    if (result.totalFixes > 0) totalFixedBlocks++;
+                    if (result.remainingNonAscii.length > 0) totalWarningBlocks++;
+
+                    let statusBadgeHtml = '';
+                    if (result.remainingNonAscii.length > 0) {
+                        statusBadgeHtml = `<span class="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-red-950/80 border border-red-500/60 text-red-300">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Remaining non-ASCII: ${escapeHtml(result.remainingNonAscii.join(' '))}
+                        </span>`;
+                    } else if (result.totalFixes > 0) {
+                        statusBadgeHtml = `<span class="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/60 text-amber-300">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Cleaned (${result.totalFixes} fix${result.totalFixes === 1 ? '' : 'es'}: ${escapeHtml(result.fixes.join(', '))})
+                        </span>`;
+                    } else {
+                        statusBadgeHtml = `<span class="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/60 text-emerald-300">
+                            <i class="fa-solid fa-circle-check"></i> Verified Clean ASCII — Ready for EES
+                        </span>`;
+                    }
+
+                    const countColor = isOverMax
+                        ? 'text-red-400 border-red-500'
+                        : isNearMax
+                            ? 'text-yellow-300 border-yellow-500'
+                            : 'text-slate-300 border-slate-700';
+
+                    const compareToggleHtml = result.totalFixes > 0
+                        ? `<button type="button" data-ees-action="toggle-diff" data-section="${s.id}" class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 transition">
+                               Show Raw vs. Clean
+                           </button>`
+                        : '';
+
+                    const cardBorder = s.highlight ? 'border-army-gold/50' : 'border-slate-700/80';
+
+                    return `
+                        <div class="bg-army-card border ${cardBorder} rounded-2xl shadow-xl overflow-hidden">
+                            <div class="px-5 py-3.5 bg-slate-800/80 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                                <div class="space-y-1">
+                                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-army-gold flex items-center gap-2">
+                                        ${s.highlight ? '<i class="fa-solid fa-medal"></i>' : ''}${s.title}
+                                    </h3>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        ${statusBadgeHtml}
+                                        ${compareToggleHtml}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-[11px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800" title="Estimated EES lines (~${EES_CHARS_PER_LINE} chars/line)">~${lines} ln</span>
+                                    <span class="text-[11px] font-mono ${countColor} bg-slate-900 px-2 py-0.5 rounded border">${len} / ${s.max}</span>
+                                </div>
+                            </div>
+
+                            <div class="p-4 flex flex-col sm:flex-row items-stretch gap-3">
+                                <div class="flex-1 min-w-0 space-y-2">
+                                    <pre id="ees-clean-${s.id}" class="w-full min-h-[84px] bg-slate-950/80 border border-slate-700/80 rounded-xl p-3.5 text-xs sm:text-sm font-mono text-slate-100 whitespace-pre-wrap break-words leading-relaxed">${result.cleaned ? escapeHtml(result.cleaned) : '<span class="text-slate-500 italic">(Empty block — nothing to copy)</span>'}</pre>
+                                    <div id="ees-diff-${s.id}" class="hidden grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+                                        <div class="bg-red-950/25 border border-red-500/30 rounded-lg p-2.5">
+                                            <div class="text-[10px] font-bold uppercase tracking-wider text-red-300 mb-1">Raw Editor Text</div>
+                                            <pre class="text-[11px] font-mono text-red-100/90 whitespace-pre-wrap break-words">${escapeHtml(result.raw)}</pre>
+                                        </div>
+                                        <div class="bg-emerald-950/25 border border-emerald-500/30 rounded-lg p-2.5">
+                                            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">Cleaned EES Text</div>
+                                            <pre class="text-[11px] font-mono text-emerald-100/90 whitespace-pre-wrap break-words">${escapeHtml(result.cleaned)}</pre>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" data-ees-action="copy" data-section="${s.id}" ${!result.cleaned ? 'disabled' : ''} class="sm:w-44 shrink-0 py-3.5 sm:py-4 px-4 rounded-xl bg-gradient-to-br from-army-gold to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide shadow-lg shadow-army-gold/15 transition flex flex-row sm:flex-col items-center justify-center gap-2">
+                                    <i class="fa-solid fa-copy text-base sm:text-lg"></i>
+                                    <span>Copy for EES</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (overallBadge) {
+                    if (totalWarningBlocks > 0) {
+                        overallBadge.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-red-950/70 border border-red-500/60 text-red-300';
+                        overallBadge.textContent = `${totalWarningBlocks} Block(s) Need Manual Check`;
+                    } else if (totalFixedBlocks > 0) {
+                        overallBadge.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-amber-950/70 border border-amber-500/60 text-amber-300';
+                        overallBadge.textContent = `${totalFixedBlocks} Block(s) Auto-Cleaned`;
+                    } else {
+                        overallBadge.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/50 text-emerald-300';
+                        overallBadge.textContent = 'All Blocks Verified Clean ASCII';
+                    }
+                }
+            }
+
+            function setEesPasteMode(enabled) {
+                isEesPasteMode = enabled;
+                const editorWs = document.getElementById('editorWorkspace');
+                const eesWs = document.getElementById('eesPasteWorkspace');
+                const toggleBtn = document.getElementById('btnToggleEesMode');
+                const icon = document.getElementById('eesModeIcon');
+                const label = document.getElementById('eesModeLabel');
+
+                if (enabled) {
+                    saveActiveDraftNow();
+                    renderEesPasteMode();
+                    editorWs.classList.add('hidden');
+                    eesWs.classList.remove('hidden');
+                    toggleBtn.className = 'px-3 py-2 rounded-lg bg-army-gold hover:bg-yellow-400 border border-yellow-300/60 text-xs font-extrabold text-slate-950 transition flex items-center gap-1.5 shadow';
+                    icon.className = 'fa-solid fa-pen-to-square text-slate-950';
+                    label.textContent = 'Editor Mode';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    eesWs.classList.add('hidden');
+                    editorWs.classList.remove('hidden');
+                    toggleBtn.className = 'px-3 py-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800/80 border border-emerald-500/60 text-xs font-bold text-emerald-100 transition flex items-center gap-1.5 shadow';
+                    icon.className = 'fa-solid fa-clipboard-check text-emerald-400';
+                    label.textContent = 'EES Paste Mode';
+                }
+            }
+
+            // --- Upgrade 3: Doctrinal Bullet Bank Rendering ---
+            function renderBulletBankTabs() {
+                const tabsEl = document.getElementById('bulletBankTabs');
+                tabsEl.innerHTML = BULLET_BANK_CATEGORIES.map(cat => {
+                    const isActive = cat.id === activeBulletCategory;
+                    const cls = isActive
+                        ? 'bg-army-gold text-slate-950 border-army-gold font-bold'
+                        : 'bg-slate-900 text-slate-300 hover:text-white border-slate-700 font-semibold';
+                    return `<button type="button" data-bullet-cat="${cat.id}" class="px-2.5 py-1 rounded-md border text-[11px] transition ${cls}">${cat.label}</button>`;
+                }).join('');
+            }
+
+            function renderBulletBankList() {
+                const listEl = document.getElementById('bulletBankList');
+                const query = (document.getElementById('bulletSearchInput').value || '').trim().toLowerCase();
+                document.getElementById('btnClearBulletSearch').classList.toggle('hidden', !query);
+
+                let items = [];
+                if (query) {
+                    BULLET_BANK_CATEGORIES.forEach(cat => {
+                        (BULLET_BANK[cat.id] || []).forEach(phrase => {
+                            if (phrase.toLowerCase().includes(query) || cat.label.toLowerCase().includes(query)) {
+                                items.push({ sectionId: cat.id, sectionLabel: cat.label, phrase });
+                            }
+                        });
+                    });
+                } else {
+                    const catObj = BULLET_BANK_CATEGORIES.find(c => c.id === activeBulletCategory);
+                    items = (BULLET_BANK[activeBulletCategory] || []).map(phrase => ({
+                        sectionId: activeBulletCategory,
+                        sectionLabel: catObj ? catObj.label : activeBulletCategory,
+                        phrase
+                    }));
+                }
+
+                if (items.length === 0) {
+                    listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-4 text-center">No doctrinal phrases match "${query}".</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = items.map(item => `
+                    <button type="button" data-insert-section="${item.sectionId}" data-insert-phrase="${item.phrase.replace(/"/g, '&quot;')}" class="text-left group p-2.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-army-gold/60 transition flex items-start justify-between gap-3">
+                        <div class="text-xs font-mono text-slate-200 group-hover:text-white leading-snug">
+                            <span class="inline-block text-[10px] font-sans font-bold uppercase tracking-wider text-army-gold bg-army-olive/30 border border-army-gold/30 px-1.5 py-0.2 rounded mr-2">${item.sectionLabel}</span>${item.phrase}
+                        </div>
+                        <span class="text-[10px] font-bold text-army-gold shrink-0 opacity-75 group-hover:opacity-100 flex items-center gap-1 pt-0.5">
+                            <i class="fa-solid fa-plus-circle"></i> Insert
+                        </span>
+                    </button>
+                `).join('');
+            }
+
+            // --- Upgrade 1: Multi-Draft Profile Manager UI ---
+            function renderDraftsModalList() {
+                const container = document.getElementById('draftsListContainer');
+                updateDraftsCountBadge();
+
+                const sorted = [...drafts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                container.innerHTML = sorted.map(d => {
+                    const isActive = d.id === activeDraftId;
+                    const cardCls = isActive
+                        ? 'border-army-gold bg-army-olive/20 shadow-lg'
+                        : 'border-slate-700/80 bg-slate-950/60 hover:border-slate-500';
+                    const modeBadge = d.draftMode === 'B'
+                        ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-600/50 text-emerald-300">Mode B</span>'
+                        : '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-yellow-950/50 border border-army-gold/50 text-yellow-200">Mode A</span>';
+
+                    return `
+                        <div class="p-3.5 rounded-xl border ${cardCls} transition flex flex-wrap items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-sm text-white truncate">${(d.title || 'Untitled Draft').replace(/</g, '&lt;')}</span>
+                                    ${isActive ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-army-gold text-slate-950">Active</span>' : ''}
+                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">${d.reportType || 'NCOER'}</span>
+                                    ${modeBadge}
+                                </div>
+                                <div class="text-[11px] font-mono text-slate-400 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                    <span><i class="fa-solid fa-user-shield text-army-gold/70 mr-1"></i>${d.rank || ''} ${d.mos || ''}</span>
+                                    <span class="truncate">${d.position || ''}</span>
+                                    <span><i class="fa-regular fa-clock mr-1"></i>${formatTimestamp(d.updatedAt)}</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                ${!isActive ? `<button type="button" data-draft-action="load" data-draft-id="${d.id}" class="px-2.5 py-1.5 rounded-lg bg-army-gold hover:bg-yellow-400 text-slate-950 text-[11px] font-bold transition">Load</button>` : ''}
+                                <button type="button" data-draft-action="rename" data-draft-id="${d.id}" title="Rename Draft" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-semibold transition">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" data-draft-action="duplicate" data-draft-id="${d.id}" title="Duplicate Draft" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-semibold transition">
+                                    <i class="fa-solid fa-clone"></i>
+                                </button>
+                                <button type="button" data-draft-action="delete" data-draft-id="${d.id}" title="Delete Draft" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-red-950 border border-slate-600 hover:border-red-500/60 text-slate-200 hover:text-red-300 text-[11px] font-semibold transition">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // --- Custom Confirm & Rename Modals ---
+            function openConfirmModal(title, message, onConfirm) {
+                document.getElementById('confirmModalTitle').textContent = title;
+                document.getElementById('confirmModalMessage').textContent = message;
+                pendingConfirmCallback = onConfirm;
+                document.getElementById('confirmModal').classList.remove('hidden');
+            }
+
+            function closeConfirmModal() {
+                document.getElementById('confirmModal').classList.add('hidden');
+                pendingConfirmCallback = null;
+            }
+
+            function openRenameModal(draftId) {
+                const target = drafts.find(d => d.id === draftId);
+                if (!target) return;
+                pendingRenameDraftId = draftId;
+                const input = document.getElementById('renameDraftInput');
+                input.value = target.title || '';
+                document.getElementById('renameModal').classList.remove('hidden');
+                setTimeout(() => input.focus(), 50);
+            }
+
+            function closeRenameModal() {
+                document.getElementById('renameModal').classList.add('hidden');
+                pendingRenameDraftId = null;
+            }
+
+            // --- Upgrade 2: JSON Export & Import ---
+            function exportAllDraftsJson() {
+                saveActiveDraftNow();
+                const payload = {
+                    app: 'Army Eval Studio',
+                    version: 3,
+                    exportedAt: new Date().toISOString(),
+                    drafts
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `army_eval_drafts_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(`Exported ${drafts.length} draft(s) to JSON.`, 'success');
+            }
+
+            function handleImportJsonFile(file) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const parsed = JSON.parse(e.target.result);
+                        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.drafts) ? parsed.drafts : null);
+                        if (!list || list.length === 0) {
+                            throw new Error('Invalid draft JSON structure.');
+                        }
+                        let importedCount = 0;
+                        list.forEach(item => {
+                            if (item && typeof item === 'object') {
+                                const importedDraft = createDefaultDraft({
+                                    ...item,
+                                    title: item.title || `${item.rank || 'SFC'} — Imported Draft`,
+                                    sections: item.sections || {}
+                                });
+                                importedDraft.id = generateId();
+                                importedDraft.updatedAt = Date.now();
+                                drafts.push(importedDraft);
+                                importedCount++;
+                            }
+                        });
+                        if (importedCount === 0) {
+                            throw new Error('No valid draft objects found.');
+                        }
+                        persistDrafts();
+                        renderDraftsModalList();
+                        showToast(`Imported ${importedCount} draft${importedCount === 1 ? '' : 's'} successfully!`, 'success');
+                    } catch (err) {
+                        showToast(`Import failed: ${err.message}`, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // --- Real-Time AR 623-3 Prohibited Language Scanner ---
+            function runComplianceScanner() {
+                const profile = getProfile();
+                const issues = [];
+                let hasNumberIssues = false;
+
+                const nameTokens = profile.soldierName
+                    .replace(/\b(PVT|PV2|PFC|SPC|CPL|SGT|SSG|SFC|MSG|1SG|SGM|CSM|WO1|CW2|CW3|CW4|CW5|2LT|1LT|CPT|MAJ|LTC|COL)\b/gi, '')
+                    .split(/\s+/)
+                    .map(t => t.replace(/[^a-zA-Z'-]/g, ''))
+                    .filter(t => t.length >= 3);
+
+                const srBleedRegex = /\b(top\s+\d+%|ranked\s+#\d+|#\d+\s+of\s+\d+|promote\s+ahead\s+of\s+peers|select\s+for)\b/gi;
+                const pronounRegex = /\b(I|me|my|mine|myself|we|our|us)\b/g;
+                const numberRegex = /(\d+|%|\$|\b(hundred|thousand|million|billion)\b)/gi;
+
+                SECTIONS.forEach(s => {
+                    const el = document.getElementById(`text-${s.id}`);
+                    const warnEl = document.getElementById(`warn-${s.id}`);
+                    if (!el || !warnEl) return;
+
+                    const text = el.value;
+                    const sectionIssues = [];
+
+                    if (text.trim()) {
+                        const pMatches = [...text.matchAll(pronounRegex)]
+                            .map(m => m[0])
+                            .filter(w => !(w === 'I' && text.includes('I.')));
+                        if (pMatches.length > 0) {
+                            sectionIssues.push(`First-person pronoun(s): ${[...new Set(pMatches)].join(', ')}`);
+                        }
+
+                        if (nameTokens.length > 0) {
+                            const foundNames = nameTokens.filter(tok => new RegExp(`\\b${tok}\\b`, 'i').test(text));
+                            if (foundNames.length > 0) {
+                                sectionIssues.push(`Contains Rated Soldier name: ${foundNames.join(', ')}`);
+                            }
+                        }
+
+                        if (s.id !== 'seniorRater') {
+                            const bleedMatches = text.match(srBleedRegex);
+                            if (bleedMatches) {
+                                sectionIssues.push(`SR enumeration/potential phrase in rater block: "${bleedMatches[0]}"`);
+                            }
+                        }
+
+                        if (currentDraftMode === 'B') {
+                            const numMatches = text.match(numberRegex);
+                            if (numMatches) {
+                                hasNumberIssues = true;
+                                sectionIssues.push(`Mode B Zero-Number violation: ${[...new Set(numMatches)].slice(0, 4).join(', ')}`);
+                            }
+                        }
+                    }
+
+                    if (sectionIssues.length > 0) {
+                        warnEl.classList.remove('hidden');
+                        warnEl.textContent = `⚠ ${sectionIssues.length}`;
+                        warnEl.title = sectionIssues.join('\n');
+                        sectionIssues.forEach(msg => issues.push({ section: s.title, msg }));
+                    } else {
+                        warnEl.classList.add('hidden');
+                        warnEl.textContent = '';
+                        warnEl.title = '';
+                    }
+                });
+
+                const summaryBadge = document.getElementById('scannerSummaryBadge');
+                const icon = document.getElementById('scannerIcon');
+                const details = document.getElementById('scannerDetails');
+                const fixBtn = document.getElementById('btnFixAllNumbers');
+
+                fixBtn.classList.toggle('hidden', !(currentDraftMode === 'B' && hasNumberIssues));
+
+                if (issues.length === 0) {
+                    summaryBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-600/50 text-emerald-300';
+                    summaryBadge.textContent = 'PASS • 0 Issues';
+                    icon.className = 'fa-solid fa-shield-halved text-emerald-400';
+                    details.innerHTML = `<div class="text-emerald-300 flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> All blocks pass AR 623-3 prohibited language checks.</div>`;
+                } else {
+                    summaryBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/70 border border-amber-500/60 text-amber-300';
+                    summaryBadge.textContent = `WARN • ${issues.length} Issue${issues.length === 1 ? '' : 's'}`;
+                    icon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
+                    details.innerHTML = issues.map(i => `
+                        <div class="flex items-start gap-2 text-amber-200 border-b border-slate-800/80 pb-1.5 last:border-0">
+                            <span class="font-bold text-army-gold shrink-0">[${i.section}]</span>
+                            <span>${i.msg}</span>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // --- Print / PDF Review Sheet ---
+            function populateAndPrint() {
+                const p = getProfile();
+                const sheet = document.getElementById('printReviewSheet');
+                const modeLabel = p.draftMode === 'B' ? 'Mode B (Generic Zero-Number)' : 'Mode A (From Accomplishments)';
+                const timestamp = new Date().toLocaleString();
+
+                const sectionsHtml = SECTIONS.map(s => {
+                    const val = (document.getElementById(`text-${s.id}`).value || '').trim();
+                    return `
+                        <div class="print-section">
+                            <div class="print-section-header">
+                                <span>${s.title}</span>
+                                <span>${val.length} / ${s.max} chars (~${estimateLines(val)} lines)</span>
+                            </div>
+                            <div class="print-section-body">${val ? val.replace(/</g, '&lt;').replace(/>/g, '&gt;') : '(No content entered)'}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                sheet.innerHTML = `
+                    <div style="border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: baseline;">
+                        <div>
+                            <div style="font-size: 13pt; font-weight: 800; letter-spacing: 0.5px;">DRAFT FOR REVIEW ONLY — NOT AN OFFICIAL DA FORM</div>
+                            <div style="font-size: 9pt; color: #374151;">${p.type} Draft Worksheet (${p.form})</div>
+                        </div>
+                        <div style="font-size: 8pt; font-family: monospace;">${modeLabel}</div>
+                    </div>
+                    <div class="print-meta-grid">
+                        <div class="print-meta-cell"><div class="print-meta-label">Rank / Grade</div><div>${p.rank}</div></div>
+                        <div class="print-meta-cell"><div class="print-meta-label">MOS / Branch</div><div>${p.mos}</div></div>
+                        <div class="print-meta-cell"><div class="print-meta-label">Rating Period</div><div>${p.period} (${p.months} mos)</div></div>
+                        <div class="print-meta-cell"><div class="print-meta-label">Duty Position</div><div>${p.position}</div></div>
+                        <div class="print-meta-cell"><div class="print-meta-label">Organization / Unit</div><div>${p.unit}</div></div>
+                        <div class="print-meta-cell"><div class="print-meta-label">Rater / SR Profile</div><div>${p.raterLevel} / ${p.srLevel}</div></div>
+                    </div>
+                    ${sectionsHtml}
+                    <div style="margin-top: 12px; font-size: 7.5pt; color: #4b5563; display: flex; justify-content: space-between; border-top: 1px solid #9ca3af; padding-top: 4px;">
+                        <span>Generated by Army Eval Studio (AR 623-3 Draft Helper)</span>
+                        <span>Printed: ${timestamp}</span>
+                    </div>
+                `;
+                window.print();
+            }
+
+            // --- Status / AI Integration + Offline Fallbacks ---
+            function setStatus(visible, message = 'PROCESSING...') {
+                const box = document.getElementById('aiStatus');
+                document.getElementById('aiStatusText').textContent = message;
+                box.classList.toggle('hidden', !visible);
+            }
+
+            async function callGemini(prompt, responseSchema = null) {
+                const apiKey = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+                if (!apiKey) {
+                    throw new Error('No API key configured — using offline template mode.');
+                }
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: {
+                        parts: [{ text: "You are a senior U.S. Army personnel specialist and AR 623-3 / DA Pam 623-3 evaluation writer. Write crisp, direct, regulation-compliant NCOER and OER text." }]
+                    }
+                };
+                if (responseSchema) {
+                    payload.generationConfig = {
+                        responseMimeType: "application/json",
+                        responseSchema
+                    };
+                }
+
+                const delays = [1000, 2000];
+                for (let attempt = 0; attempt <= delays.length; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const data = await response.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (!text) throw new Error('Empty AI response');
+                        return text;
+                    } catch (err) {
+                        if (attempt < delays.length) {
+                            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                        } else {
+                            throw err;
+                        }
+                    }
+                }
+            }
+
+            function getOfflineGenericTemplate(profile) {
+                const p = profile.type === 'NCOER' ? 'o ' : '';
+                return {
+                    dutyDescription: `Serves as the ${profile.position} (${profile.mos}) for ${profile.unit}. Responsible for leading assigned personnel, enforcing Army standards, overseeing daily operations, maintaining accountability of assigned equipment, and ensuring unit readiness in accordance with commander's guidance and applicable regulations.`,
+                    character: `${p}Upheld the Army Values and Warrior Ethos in the execution of daily duties.\n${p}Maintained personal discipline and adhered to established unit policies and regulations.\n${p}Demonstrated integrity and accountability when supervising assigned personnel and resources.`,
+                    presence: `${p}Maintained proper military bearing, appearance, and professionalism in accordance with Army standards.\n${p}Met established physical readiness and body composition standards.\n${p}Displayed steady composure and resilience while executing assigned tasks under routine and field conditions.`,
+                    intellect: `${p}Applied sound judgment and doctrinal knowledge relevant to the ${profile.mos} field to accomplish assigned missions.\n${p}Demonstrated effective problem-solving skills when addressing routine operational and administrative challenges.\n${p}Maintained technical proficiency required for the ${profile.rank} grade and ${profile.position} position.`,
+                    leads: `${p}Enforced Army standards for discipline, appearance, and physical readiness among subordinates.\n${p}Communicated commander's intent and task requirements clearly to ensure shared understanding.\n${p}Led by example and fostered a respectful, disciplined work environment.`,
+                    develops: `${p}Ensured subordinates completed mandatory training requirements in accordance with unit schedules.\n${p}Provided routine performance counseling and guidance to support professional growth.\n${p}Stewarded the profession by maintaining standards of conduct and supporting unit cohesion.`,
+                    achieves: `${p}Accomplished assigned missions and tasks safely, accurately, and on schedule.\n${p}Maintained accountability of assigned equipment in accordance with unit standards.\n${p}Met established operational and administrative benchmarks required of a ${profile.position}.`,
+                    raterOverall: `This ${profile.rank} consistently met Army standards while serving as ${profile.position} in ${profile.unit}. Performed assigned ${profile.mos} duties reliably, maintained accountability of assigned equipment, and ensured subordinates met mandatory training and readiness requirements. A dependable leader who contributes steadily to overall unit mission accomplishment.`,
+                    seniorRater: `This ${profile.rank} demonstrates the potential to serve successfully in positions of increased responsibility within the ${profile.mos} career field. Recommended for continued professional development, appropriate PME schooling, and subsequent assignment in a comparable or next-level leadership role.`
+                };
+            }
+
+            function getOfflineAccomplishmentsTemplate(profile, rawText) {
+                const p = profile.type === 'NCOER' ? 'o ' : '';
+                const lines = rawText
+                    .split('\n')
+                    .map(l => l.replace(/^[\s\-*•o]+/, '').trim())
+                    .filter(Boolean);
+
+                const formatLine = (line) => {
+                    const cleaned = line.endsWith('.') ? line : `${line}.`;
+                    return `${p}${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1)}`;
+                };
+
+                const formatted = lines.length > 0 ? lines.map(formatLine) : [`${p}Executed assigned duties effectively as ${profile.position}.`];
+                const base = getOfflineGenericTemplate(profile);
+
+                return {
+                    dutyDescription: `Serves as the ${profile.position} (${profile.mos}) in ${profile.unit}, accountable for mission execution, leader development, training readiness, and property accountability.`,
+                    character: base.character,
+                    presence: formatted[2] ? `${formatted[2]}\n${base.presence.split('\n')[0]}` : base.presence,
+                    intellect: base.intellect,
+                    leads: formatted[0] ? `${formatted[0]}\n${base.leads.split('\n')[0]}` : base.leads,
+                    develops: formatted[1] ? `${formatted[1]}\n${base.develops.split('\n')[0]}` : base.develops,
+                    achieves: formatted.slice(0, 3).join('\n'),
+                    raterOverall: `${profile.rank} delivered strong results as ${profile.position} in ${profile.unit} (${profile.raterLevel}). ${lines.slice(0, 2).join(' ')} A reliable ${profile.mos} leader who consistently elevates unit readiness.`.trim(),
+                    seniorRater: `${buildEnumerationSentence()} This ${profile.rank} has the proven potential to excel at the next grade and position of greater responsibility.`
+                };
+            }
+
+            function localRefineText(text, mode) {
+                if (mode === 'strip') {
+                    return text
+                        .replace(/\$\d[\d,.]*[kKmMbB]?/g, 'assigned equipment')
+                        .replace(/#\d+\s*(of|\/)\s*\d+/gi, 'among peers')
+                        .replace(/\b\d+(\.\d+)?%/g, 'established standard')
+                        .replace(/\b\d+[\d,]*\s*(-\s*)?(Soldier|Soldiers|Squad Leaders|platoons|days|hours|months|years|items|personnel)\b/gi, 'assigned personnel')
+                        .replace(/\b\d+(\.\d+)?\b/g, '')
+                        .replace(/\b(zero|first-time)\b/gi, 'standard')
+                        .replace(/\s{2,}/g, ' ')
+                        .replace(/ ,/g, ',')
+                        .replace(/ \./g, '.')
+                        .trim();
+                }
+                if (mode === 'verbs') {
+                    const swaps = [
+                        [/\bworked on\b/gi, 'executed'],
+                        [/\bhelped\b/gi, 'enabled'],
+                        [/\bwas responsible for\b/gi, 'directed'],
+                        [/\bdid\b/gi, 'accomplished'],
+                        [/\bmade sure\b/gi, 'enforced'],
+                        [/\bkept\b/gi, 'maintained'],
+                        [/\bran\b/gi, 'orchestrated'],
+                        [/\bshowed\b/gi, 'demonstrated'],
+                        [/\bgot\b/gi, 'achieved']
+                    ];
+                    let out = text;
+                    swaps.forEach(([regex, replacement]) => { out = out.replace(regex, replacement); });
+                    return out;
+                }
+                if (mode === 'quantify') {
+                    return text.replace(/\.$/, ' — resulting in measurable unit readiness improvements (verify exact metrics before final submission).');
+                }
+                return text;
+            }
+
+            function applyEvaluationData(data) {
+                SECTIONS.forEach(s => {
+                    const el = document.getElementById(`text-${s.id}`);
+                    if (el && typeof data[s.id] === 'string') {
+                        el.value = data[s.id];
+                    }
+                });
+                updateAllCounters();
+                runComplianceScanner();
+                scheduleAutoSave();
+            }
+
+            async function handleGenerate(mode) {
+                const profile = getProfile();
+                const rawAccomplishments = document.getElementById('rawAccomplishments').value.trim();
+
+                if (mode === 'A' && !rawAccomplishments) {
+                    showToast('Please enter at least one accomplishment in Mode A.', 'warning');
+                    return;
+                }
+
+                setStatus(true, mode === 'B' ? 'DRAFTING ZERO-NUMBER EVALUATION...' : 'DRAFTING FROM ACCOMPLISHMENTS...');
+
+                const srEnumLine = buildEnumerationSentence();
+                const prompt = mode === 'A'
+                    ? `Generate a complete ${profile.type} (${profile.form}) evaluation for a ${profile.rank}, MOS/Branch ${profile.mos}, serving as ${profile.position} in ${profile.unit}.
+Rater Assessment: ${profile.raterLevel}. Senior Rater Profile: ${profile.srLevel}.
+Include this exact Senior Rater enumeration in the seniorRater section: "${srEnumLine}"
+Transform these raw Soldier accomplishments into crisp, quantified AR 623-3 bullets and fill in any remaining sections appropriately:
+${rawAccomplishments}
+Start NCOER bullets with "o " and keep OER phrasing concise and past-tense. Do not use first-person pronouns or the Soldier's name.`
+                    : `Generate a bare-minimum, qualitative generic ${profile.type} (${profile.form}) evaluation for a ${profile.rank}, MOS/Branch ${profile.mos}, serving as ${profile.position} in ${profile.unit}.
+STRICT ZERO-NUMBER POLICY:
+- Do NOT include ANY numbers, digits (0-9), percentages (%), dollar amounts ($), written-out counts (e.g., "zero", "ten", "first-time", "#1 of X"), or fabricated statistics anywhere in the output.
+- Write strictly qualitative, standards-based, bare-minimum "Met Standard" doctrinal phrasing reflecting baseline duties for this rank, MOS/Branch, position, and organization.
+- In the Senior Rater section, use NO enumeration or ranking numbers; state only qualitative potential for continued service, appropriate schooling, and future assignments.
+- Start NCOER bullets with "o ". Do not use first-person pronouns or the Soldier's name.`;
+
+                const schema = {
+                    type: "OBJECT",
+                    properties: {
+                        dutyDescription: { type: "STRING" },
+                        character: { type: "STRING" },
+                        presence: { type: "STRING" },
+                        intellect: { type: "STRING" },
+                        leads: { type: "STRING" },
+                        develops: { type: "STRING" },
+                        achieves: { type: "STRING" },
+                        raterOverall: { type: "STRING" },
+                        seniorRater: { type: "STRING" }
+                    },
+                    required: ["dutyDescription", "character", "presence", "intellect", "leads", "develops", "achieves", "raterOverall", "seniorRater"]
+                };
+
+                try {
+                    const rawJson = await callGemini(prompt, schema);
+                    const parsed = JSON.parse(rawJson);
+                    applyEvaluationData(parsed);
+                    showToast(mode === 'B' ? 'AI drafted zero-number generic evaluation!' : 'AI drafted quantified evaluation!', 'success');
+                } catch (err) {
+                    if (mode === 'B') {
+                        applyEvaluationData(getOfflineGenericTemplate(profile));
+                        showToast('AI unavailable — loaded offline zero-number template.', 'warning');
+                    } else {
+                        applyEvaluationData(getOfflineAccomplishmentsTemplate(profile, rawAccomplishments));
+                        showToast('AI unavailable — formatted accomplishments offline.', 'warning');
+                    }
+                } finally {
+                    setStatus(false);
+                }
+            }
+
+            async function handleRefine(sectionId, mode) {
+                const el = document.getElementById(`text-${sectionId}`);
+                if (!el) return;
+                const currentText = el.value.trim();
+                if (!currentText) {
+                    showToast('Add text to this section first before refining.', 'warning');
+                    return;
+                }
+
+                let instruction = '';
+                if (mode === 'quantify') {
+                    instruction = 'Rewrite this Army evaluation text to be more quantified and impact-driven while keeping it realistic and concise. Return only the refined text.';
+                } else if (mode === 'verbs') {
+                    instruction = 'Rewrite this Army evaluation text using stronger, punchier AR 623-3 action verbs. Return only the refined text.';
+                } else if (mode === 'strip') {
+                    instruction = 'Rewrite this Army evaluation text to REMOVE ALL numbers, digits, percentages, dollar figures, counts, rankings, and fabricated metrics. Convert it into purely qualitative, bare-minimum "Met Standard" phrasing. Return only the refined text.';
+                }
+
+                el.disabled = true;
+                setStatus(true, `REFINING ${sectionId.toUpperCase()}...`);
+                try {
+                    const refined = await callGemini(`${instruction}\n\nText:\n${currentText}`);
+                    el.value = refined.trim();
+                    showToast(`Section refined (${mode === 'strip' ? 'zero-number' : mode})!`, 'success');
+                } catch (err) {
+                    el.value = localRefineText(currentText, mode);
+                    showToast(`AI unavailable — applied local ${mode === 'strip' ? 'zero-number strip' : mode}.`, 'warning');
+                } finally {
+                    el.disabled = false;
+                    setStatus(false);
+                    const maxLen = SECTIONS.find(s => s.id === sectionId)?.max || 700;
+                    updateCounter(sectionId, maxLen);
+                    runComplianceScanner();
+                    scheduleAutoSave();
+                }
+            }
+
+            // --- Clipboard & Export ---
+            function copyToClipboard(text, msg) {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(msg, 'success');
+                } catch (err) {
+                    showToast('Clipboard copy failed.', 'error');
+                }
+                document.body.removeChild(temp);
+            }
+
+            function buildFullReport() {
+                const p = getProfile();
+                const lines = [
+                    '========================================',
+                    `${p.type} DRAFT (${p.form})`,
+                    `Rank / MOS: ${p.rank} / ${p.mos}`,
+                    `Position: ${p.position}`,
+                    `Unit: ${p.unit}`,
+                    `Rating Period: ${p.period} (${p.months} months)`,
+                    `Rater Assessment: ${p.raterLevel}`,
+                    `Senior Rater Profile: ${p.srLevel}`,
+                    '========================================',
+                    ''
+                ];
+                SECTIONS.forEach(s => {
+                    const val = document.getElementById(`text-${s.id}`).value.trim();
+                    lines.push(`[${s.title.toUpperCase()}]`);
+                    lines.push(val || '(No content entered)');
+                    lines.push('');
+                });
+                return lines.join('\n');
+            }
+
+            function exportTxtFile() {
+                const p = getProfile();
+                const content = buildFullReport();
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${p.type}_${p.rank}_${new Date().toISOString().slice(0, 10)}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Exported evaluation to .TXT!', 'success');
+            }
+
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toastContainer');
+                const styles = {
+                    success: 'bg-army-olive border-army-gold text-white',
+                    warning: 'bg-amber-950 border-amber-500 text-amber-100',
+                    error: 'bg-red-950 border-red-500 text-red-100'
+                };
+                const icons = {
+                    success: 'fa-check-circle text-army-gold',
+                    warning: 'fa-triangle-exclamation text-amber-400',
+                    error: 'fa-circle-exclamation text-red-400'
+                };
+
+                const toast = document.createElement('div');
+                toast.className = `toast-enter flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold ${styles[type] || styles.success}`;
+                toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-sm"></i><span>${message}</span>`;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => toast.remove(), 260);
+                }, 3200);
+            }
+
+            // --- Initialization ---
+            renderEditorCards();
+            renderBulletBankTabs();
+            renderBulletBankList();
+
+            const loadResult = loadAllDraftsFromStorage();
+            loadDraftIntoForm(getActiveDraft());
+            if (loadResult.migrated) {
+                showToast('Migrated your previous draft into Multi-Draft Manager.', 'success');
+            }
+
+            // --- Event Bindings: Header & Modals ---
+            document.getElementById('btnToggleEesMode').addEventListener('click', () => setEesPasteMode(!isEesPasteMode));
+            document.getElementById('btnReturnToEditor').addEventListener('click', () => setEesPasteMode(false));
+
+            // No-PII Banner dismiss
+            const noPiiBanner = document.getElementById('noPiiBanner');
+            const btnDismissNoPii = document.getElementById('btnDismissNoPii');
+            if (noPiiBanner && btnDismissNoPii) {
+                btnDismissNoPii.addEventListener('click', () => noPiiBanner.classList.add('hidden'));
+            }
+
+            // Settings Modal & API Key Management
+            const settingsModal = document.getElementById('settingsModal');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const apiKeyStatusBadge = document.getElementById('apiKeyStatusBadge');
+            const apiKeyVisibilityIcon = document.getElementById('apiKeyVisibilityIcon');
+
+            function updateApiKeyStatusBadge() {
+                const savedKey = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+                if (savedKey) {
+                    apiKeyStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-500/60 text-emerald-300';
+                    apiKeyStatusBadge.textContent = 'Custom API Key Active';
+                } else {
+                    apiKeyStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300';
+                    apiKeyStatusBadge.textContent = 'Offline Template Mode';
+                }
+            }
+
+            function openSettingsModal() {
+                apiKeyInput.value = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+                apiKeyInput.type = 'password';
+                apiKeyVisibilityIcon.className = 'fa-solid fa-eye';
+                updateApiKeyStatusBadge();
+                settingsModal.classList.remove('hidden');
+            }
+
+            function closeSettingsModal() {
+                settingsModal.classList.add('hidden');
+            }
+
+            document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
+            document.getElementById('btnCloseSettingsModal').addEventListener('click', closeSettingsModal);
+            document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
+            settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettingsModal(); });
+
+            document.getElementById('btnToggleApiKeyVisibility').addEventListener('click', () => {
+                const isHidden = apiKeyInput.type === 'password';
+                apiKeyInput.type = isHidden ? 'text' : 'password';
+                apiKeyVisibilityIcon.className = isHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+            });
+
+            document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+                const val = apiKeyInput.value.trim();
+                if (val) {
+                    localStorage.setItem(STORAGE_KEY_API, val);
+                    showToast('Custom Gemini API key saved locally.', 'success');
+                } else {
+                    localStorage.removeItem(STORAGE_KEY_API);
+                    showToast('Switched to Offline Template Mode.', 'warning');
+                }
+                updateApiKeyStatusBadge();
+                closeSettingsModal();
+            });
+
+            document.getElementById('btnClearApiKey').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEY_API);
+                apiKeyInput.value = '';
+                updateApiKeyStatusBadge();
+                showToast('API key cleared — using Offline Template Mode.', 'success');
+            });
+
+            updateApiKeyStatusBadge();
+                closeRenameModal();
+            });
+            document.getElementById('renameDraftInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') document.getElementById('btnConfirmRename').click();
+            });
+
+            document.getElementById('btnCloseConfirmModal').addEventListener('click', closeConfirmModal);
+            document.getElementById('btnCancelConfirm').addEventListener('click', closeConfirmModal);
+            document.getElementById('btnProceedConfirm').addEventListener('click', () => {
+                if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+                closeConfirmModal();
+            });
+
+            document.getElementById('btnPrintPdf').addEventListener('click', populateAndPrint);
+            document.getElementById('btnCopyFull').addEventListener('click', () => copyToClipboard(buildFullReport(), 'Full report copied to clipboard!'));
+            document.getElementById('btnExportTxt').addEventListener('click', exportTxtFile);
+            document.getElementById('btnClearAll').addEventListener('click', () => {
+                openConfirmModal(
+                    'Clear Active Draft Fields',
+                    'Clear all evaluation narrative blocks in the active draft? Your other saved drafts will not be affected.',
+                    () => {
+                        SECTIONS.forEach(s => {
+                            const el = document.getElementById(`text-${s.id}`);
+                            if (el) el.value = '';
+                        });
+                        updateAllCounters();
+                        runComplianceScanner();
+                        saveActiveDraftNow();
+                        showToast('Cleared active draft fields.', 'success');
+                    }
+                );
+            });
+
+            // --- Event Bindings: Drafts Manager Actions & JSON Backup/Restore ---
+            document.getElementById('btnNewBlankDraft').addEventListener('click', () => {
+                saveActiveDraftNow();
+                const d = createDefaultDraft({ title: `New Draft (${drafts.length + 1})`, draftMode: 'A', rawAccomplishments: '' });
+                drafts.push(d);
+                loadDraftIntoForm(d);
+                renderDraftsModalList();
+                showToast('Created new blank draft.', 'success');
+            });
+
+            document.getElementById('btnNewGenericDraft').addEventListener('click', () => {
+                saveActiveDraftNow();
+                const d = createDefaultDraft({
+                    title: `Generic Template (${drafts.length + 1})`,
+                    reportType: currentReportType,
+                    draftMode: 'B',
+                    prefillGeneric: true
+                });
+                drafts.push(d);
+                loadDraftIntoForm(d);
+                renderDraftsModalList();
+                showToast('Created new Zero-Number generic draft.', 'success');
+            });
+
+            document.getElementById('btnExportJson').addEventListener('click', exportAllDraftsJson);
+            document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('inputImportJson').click());
+            document.getElementById('inputImportJson').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (file) handleImportJsonFile(file);
+                e.target.value = '';
+            });
+
+            document.getElementById('draftsListContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-draft-action]');
+                if (!btn) return;
+                const action = btn.dataset.draftAction;
+                const draftId = btn.dataset.draftId;
+                const target = drafts.find(d => d.id === draftId);
+                if (!target) return;
+
+                if (action === 'load') {
+                    saveActiveDraftNow();
+                    loadDraftIntoForm(target);
+                    draftsModal.classList.add('hidden');
+                    showToast(`Loaded "${target.title}".`, 'success');
+                } else if (action === 'rename') {
+                    openRenameModal(draftId);
+                } else if (action === 'duplicate') {
+                    saveActiveDraftNow();
+                    const copy = createDefaultDraft({
+                        ...target,
+                        title: `${target.title} (Copy)`,
+                        sections: { ...(target.sections || {}) }
+                    });
+                    drafts.push(copy);
+                    persistDrafts();
+                    renderDraftsModalList();
+                    showToast(`Duplicated "${target.title}".`, 'success');
+                } else if (action === 'delete') {
+                    if (drafts.length <= 1) {
+                        showToast('At least one saved draft must remain.', 'warning');
+                        return;
+                    }
+                    openConfirmModal(
+                        'Delete Draft',
+                        `Permanently delete "${target.title}"? This cannot be undone.`,
+                        () => {
+                            drafts = drafts.filter(d => d.id !== draftId);
+                            if (activeDraftId === draftId) {
+                                loadDraftIntoForm(drafts[0]);
+                            } else {
+                                persistDrafts();
+                            }
+                            renderDraftsModalList();
+                            showToast(`Deleted "${target.title}".`, 'success');
+                        }
+                    );
+                }
+            });
+
+            // --- Event Bindings: Bullet Bank ---
+            const bulletBankBody = document.getElementById('bulletBankBody');
+            const bulletBankChevron = document.getElementById('bulletBankChevron');
+            const toggleBulletBank = (forceOpen = false) => {
+                if (forceOpen) {
+                    bulletBankBody.classList.remove('hidden');
+                } else {
+                    bulletBankBody.classList.toggle('hidden');
+                }
+                const isOpen = !bulletBankBody.classList.contains('hidden');
+                bulletBankChevron.className = isOpen ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+            };
+            document.getElementById('btnToggleBulletBank').addEventListener('click', () => toggleBulletBank(false));
+            document.getElementById('btnExpandBulletBank').addEventListener('click', () => toggleBulletBank(false));
+            document.getElementById('btnToggleBulletBankHeader').addEventListener('click', () => {
+                toggleBulletBank(true);
+                document.getElementById('bulletBankPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            document.getElementById('bulletSearchInput').addEventListener('input', renderBulletBankList);
+            document.getElementById('btnClearBulletSearch').addEventListener('click', () => {
+                document.getElementById('bulletSearchInput').value = '';
+                renderBulletBankList();
+            });
+
+            document.getElementById('bulletBankTabs').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-bullet-cat]');
+                if (!btn) return;
+                activeBulletCategory = btn.dataset.bulletCat;
+                document.getElementById('bulletSearchInput').value = '';
+                renderBulletBankTabs();
+                renderBulletBankList();
+            });
+
+            document.getElementById('bulletBankList').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-insert-section]');
+                if (!btn) return;
+                const sectionId = btn.dataset.insertSection;
+                const phrase = btn.dataset.insertPhrase;
+                const el = document.getElementById(`text-${sectionId}`);
+                if (!el) return;
+
+                const isNarrativeOnly = sectionId === 'raterOverall' || sectionId === 'seniorRater';
+                const formatted = (!isNarrativeOnly && currentReportType === 'NCOER') ? `o ${phrase}` : phrase;
+                const current = el.value.trim();
+                el.value = current ? `${current}\n${formatted}` : formatted;
+
+                const sec = SECTIONS.find(s => s.id === sectionId);
+                if (sec) updateCounter(sectionId, sec.max);
+                runComplianceScanner();
+                scheduleAutoSave();
+                showToast(`Inserted phrase into ${sec ? sec.title : sectionId}.`, 'success');
+            });
+
+            // --- Event Bindings: Scanner ---
+            const scannerDetails = document.getElementById('scannerDetails');
+            const toggleScanner = () => scannerDetails.classList.toggle('hidden');
+            document.getElementById('btnToggleScanner').addEventListener('click', toggleScanner);
+            document.getElementById('btnExpandScanner').addEventListener('click', toggleScanner);
+            document.getElementById('btnFixAllNumbers').addEventListener('click', () => {
+                SECTIONS.forEach(s => {
+                    const el = document.getElementById(`text-${s.id}`);
+                    if (el && el.value.trim()) el.value = localRefineText(el.value, 'strip');
+                });
+                updateAllCounters();
+                runComplianceScanner();
+                scheduleAutoSave();
+                showToast('Stripped numbers across all sections for Mode B compliance.', 'success');
+            });
+
+            // --- Event Bindings: Profile & Draft Mode ---
+            document.getElementById('btnNCOER').addEventListener('click', () => setReportType('NCOER'));
+            document.getElementById('btnOER').addEventListener('click', () => setReportType('OER'));
+            document.getElementById('rankSelect').addEventListener('change', () => {
+                updateFormBadge();
+                updateSrEnumBadge();
+                scheduleAutoSave();
+            });
+
+            ['mosInput', 'positionInput', 'unitInput', 'soldierNameInput', 'periodInput', 'monthsInput', 'raterAssessment', 'srAssessment', 'rawAccomplishments', 'srRankPos', 'srPoolTotal', 'srRecSelect'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', () => {
+                    updateSrEnumBadge();
+                    if (id === 'soldierNameInput') runComplianceScanner();
+                    scheduleAutoSave();
+                });
+                el.addEventListener('change', () => {
+                    updateSrEnumBadge();
+                    scheduleAutoSave();
+                });
+            });
+
+            document.getElementById('tabModeA').addEventListener('click', () => setDraftTab('A'));
+            document.getElementById('tabModeB').addEventListener('click', () => setDraftTab('B'));
+            document.getElementById('btnGenerateModeA').addEventListener('click', () => handleGenerate('A'));
+            document.getElementById('btnGenerateModeB').addEventListener('click', () => handleGenerate('B'));
+
+            // --- Event Delegation: Editor Cards ---
+            const editor = document.getElementById('editorColumn');
+            editor.addEventListener('input', (e) => {
+                const target = e.target;
+                if (target.matches('textarea[data-section-input]')) {
+                    updateCounter(target.dataset.sectionInput, parseInt(target.dataset.max, 10));
+                    runComplianceScanner();
+                    scheduleAutoSave();
+                }
+            });
+
+            editor.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+                const sectionId = btn.dataset.section;
+                if (action === 'refine') {
+                    handleRefine(sectionId, btn.dataset.mode);
+                } else if (action === 'insert-enum') {
+                    const srEl = document.getElementById('text-seniorRater');
+                    const enumSentence = buildEnumerationSentence();
+                    srEl.value = srEl.value.trim() ? `${enumSentence} ${srEl.value.trim()}` : enumSentence;
+                    updateCounter('seniorRater', SECTIONS.find(s => s.id === 'seniorRater').max);
+                    runComplianceScanner();
+                    scheduleAutoSave();
+                    showToast('Inserted Senior Rater enumeration!', 'success');
+                } else if (action === 'copy') {
+                    const val = document.getElementById(`text-${sectionId}`).value;
+                    if (!val.trim()) {
+                        showToast('Section is empty.', 'warning');
+                        return;
+                    }
+                    copyToClipboard(val, `Copied ${sectionId.toUpperCase()}!`);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
